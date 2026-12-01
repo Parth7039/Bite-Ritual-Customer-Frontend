@@ -1,4 +1,3 @@
-
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { Product } from "@/data/products";
@@ -36,6 +35,8 @@ export const useCartStore = create<CartState>()(
           return;
         }
 
+        const unitPrice = product.price;
+
         set((state) => {
           const existingItem = state.items.find(
             (item) => item.productId === product.id
@@ -61,7 +62,7 @@ export const useCartStore = create<CartState>()(
                 productId: product.id,
                 slug: product.slug,
                 name: product.name,
-                price: product.price,
+                price: unitPrice,
                 imageLabel: product.imageLabel,
                 quantity: Math.min(10, Math.max(1, quantity)),
               },
