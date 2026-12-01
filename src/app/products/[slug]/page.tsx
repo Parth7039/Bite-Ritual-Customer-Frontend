@@ -1,4 +1,4 @@
-
+"use client";
 import ProductDetails from "@/components/products/ProductDetails";
 
 type ProductPageProps = {
