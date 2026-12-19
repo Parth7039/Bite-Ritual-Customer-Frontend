@@ -14,6 +14,7 @@ import {
 
 import {
   getProducts,
+  canPurchaseProduct,
   type Product,
 } from "@/services/productService";
 
@@ -367,14 +368,18 @@ export default function ProductCatalog() {
 
 function ProductCard({ product }: { product: Product }) {
   const available = product.stock > 0;
+
+  const isVendorProduct =
+    product.ownershipType === "vendor";
+
   const [added, setAdded] = useState(false);
 
-  const addToCart = useCartStore((state) => state.addToCart);
+  const addToCart = useCartStore(
+    (state) => state.addToCart
+  );
 
   const canAddToCart =
-    available &&
-    Number.isFinite(product.price) &&
-    product.price > 0;
+    canPurchaseProduct(product);
 
   const handleAddToCart = () => {
     if (!canAddToCart) return;
@@ -439,9 +444,19 @@ function ProductCard({ product }: { product: Product }) {
       </Link>
 
       <div className="mt-5">
-        <p className="text-[10px] font-semibold tracking-[0.16em] text-[#858b81]">
-          {getCategoryLabel(product.category).toUpperCase()}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-[#858b81]">
+            {getCategoryLabel(product.category).toUpperCase()}
+          </p>
+
+          {isVendorProduct && (
+            <span className="rounded-full border border-[#d9e5d5] bg-[#f1f5f0] px-2.5 py-1 text-[10px] font-medium text-[#164e41]">
+              Marketplace Product
+            </span>
+          )}
+
+        </div>
 
         <Link href={`/products/${product.slug}`}>
           <h3 className="mt-2 text-lg font-semibold text-[#292d29] transition hover:text-[#164e41]">
@@ -480,7 +495,13 @@ function ProductCard({ product }: { product: Product }) {
             disabled={!canAddToCart}
             className="flex items-center justify-center gap-2 rounded-full bg-[#164e41] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#103b32] disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            {added ? (
+            {!available ? (
+              "Out of Stock"
+            ) : isVendorProduct ? (
+              "Coming Soon"
+            ) : !canAddToCart ? (
+              "Unavailable"
+            ) : added ? (
               <>
                 <Check size={16} />
                 Added

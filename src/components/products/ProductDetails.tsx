@@ -18,6 +18,7 @@ import {
 import {
   getProductBySlug,
   getProducts,
+  canPurchaseProduct,
   type Product,
 } from "@/services/productService";
 
@@ -79,6 +80,7 @@ export default function ProductDetails({
 
         setQuantity(1);
         setActiveImage(0);
+        setAddedToCart(false);
       } catch (err) {
         console.error("Product details error:", err);
 
@@ -111,7 +113,15 @@ export default function ProductDetails({
   };
 
   const handleAddToCart = () => {
-    if (!currentProduct || currentProduct.stock <= 0) return;
+  if (
+    !currentProduct ||
+    !canPurchaseProduct(currentProduct) ||
+    !Number.isSafeInteger(quantity) ||
+    quantity < 1 ||
+    quantity > Math.min(10, currentProduct.stock)
+  ) {
+    return;
+  }
 
     // Adapt the database product to the existing cart-store format.
     const cartProduct: CartProduct = {
@@ -163,7 +173,15 @@ export default function ProductDetails({
   }
 
   const available = currentProduct.stock > 0;
-  const images = currentProduct.images ?? [];
+
+  const isVendorProduct =
+    currentProduct.ownershipType === "vendor";
+
+  const canAddToCart =
+    canPurchaseProduct(currentProduct);
+
+  const images =
+    currentProduct.images ?? [];
 
   const informationSections = [
     {
@@ -271,10 +289,11 @@ export default function ProductDetails({
 
         {/* Product information */}
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-[#858b81]">
-            {getCategoryLabel(currentProduct.category).toUpperCase()}
-          </p>
-
+          {isVendorProduct && (
+            <span className="mt-4 inline-flex rounded-full border border-[#d9e5d5] bg-[#f1f5f0] px-3 py-1.5 text-xs font-medium text-[#164e41]">
+              Marketplace Product
+            </span>
+          )}
           <h1 className="mt-4 text-4xl font-semibold leading-tight text-[#164e41] sm:text-5xl">
             {currentProduct.name}
           </h1>
@@ -321,7 +340,10 @@ export default function ProductDetails({
               <button
                 type="button"
                 aria-label="Decrease quantity"
-                disabled={quantity <= 1}
+                disabled={
+                  !canAddToCart ||
+                  quantity <= 1
+                }
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 className="p-3 text-[#164e41] disabled:opacity-30"
               >
@@ -340,7 +362,13 @@ export default function ProductDetails({
                     Math.min(Math.min(10, currentProduct.stock), q + 1)
                   )
                 }
-                disabled={quantity >= Math.min(10, currentProduct.stock)}
+                disabled={
+                  !canAddToCart ||
+                  quantity >= Math.min(
+                    10,
+                    currentProduct.stock
+                  )
+                }
                 className="p-3 text-[#164e41] disabled:opacity-30"
               >
                 <Plus size={17} />
@@ -356,16 +384,39 @@ export default function ProductDetails({
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={!available}
+            disabled={!canAddToCart}
             className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#164e41] px-7 py-4 font-semibold text-white transition hover:bg-[#103b32] disabled:cursor-not-allowed disabled:bg-[#aab6ad]"
           >
-            {addedToCart ? <Check size={19} /> : <ShoppingBag size={19} />}
-            {addedToCart
-              ? "Added to Cart"
-              : available
-                ? "Add to Cart"
-                : "Out of Stock"}
+            {addedToCart ? (
+              <Check size={19} />
+            ) : (
+              <ShoppingBag size={19} />
+            )}
+
+            {!available
+              ? "Out of Stock"
+              : isVendorProduct
+                ? "Coming Soon"
+                : !canAddToCart
+                  ? "Currently Unavailable"
+                  : addedToCart
+                    ? "Added to Cart"
+                    : "Add to Cart"}
           </button>
+
+{isVendorProduct && (
+  <div className="mt-4 rounded-xl border border-[#d9e5d5] bg-[#f1f5f0] p-4">
+    <p className="text-sm font-semibold text-[#164e41]">
+      Marketplace purchasing coming soon
+    </p>
+
+    <p className="mt-2 text-xs leading-relaxed text-[#777d75]">
+      This product is part of our approved
+      marketplace catalogue. Online purchasing
+      is not available yet.
+    </p>
+  </div>
+)}
 
           <div className="mt-5 flex items-start gap-3 rounded-xl bg-[#f7f4ec] p-4">
             <ShieldCheck
