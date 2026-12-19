@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getProducts, type Product } from "@/services/productService";
+import {
+  getProducts,
+  canPurchaseProduct,
+  type Product,
+} from "@/services/productService";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -139,14 +143,28 @@ export function FeaturedProducts() {
                   )}
 
                   <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-wider text-[#164e41]">
-                    {product.stock > 0 ? "AVAILABLE" : "OUT OF STOCK"}
+                    {product.stock <= 0
+                      ? "OUT OF STOCK"
+                      : product.ownershipType === "vendor"
+                        ? "COMING SOON"
+                        : canPurchaseProduct(product)
+                          ? "AVAILABLE"
+                          : "UNAVAILABLE"}
                   </span>
                 </div>
 
                 <div className="mt-5">
-                  <p className="text-[10px] font-semibold tracking-[0.18em] text-[#858b81]">
-                    {getCategoryLabel(product.category)}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[10px] font-semibold tracking-[0.18em] text-[#858b81]">
+                      {getCategoryLabel(product.category)}
+                    </p>
+
+                    {product.ownershipType === "vendor" && (
+                      <span className="rounded-full border border-[#d9e5d5] bg-[#f1f5f0] px-2.5 py-1 text-[10px] font-medium text-[#164e41]">
+                        Marketplace Product
+                      </span>
+                    )}
+                  </div>
 
                   <h3 className="mt-2 text-xl font-semibold text-[#292d29] transition-colors group-hover:text-[#164e41]">
                     {product.name}
@@ -156,9 +174,20 @@ export function FeaturedProducts() {
                     {product.description}
                   </p>
 
-                  <p className="mt-3 font-semibold text-[#164e41]">
-                    ₹{product.price.toLocaleString("en-IN")}
-                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+
+                    <span className="font-semibold text-[#164e41]">
+                      ₹{product.price.toLocaleString("en-IN")}
+                    </span>
+
+                    {product.compareAtPrice != null &&
+                      product.compareAtPrice > product.price && (
+                        <span className="text-sm text-[#858b81] line-through">
+                          ₹{product.compareAtPrice.toLocaleString("en-IN")}
+                        </span>
+                    )}
+
+                  </div>
                 </div>
               </Link>
             ))}
