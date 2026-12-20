@@ -19,6 +19,7 @@ import {
   getProductBySlug,
   getProducts,
   canPurchaseProduct,
+  getProductPurchaseLabel,
   type Product,
 } from "@/services/productService";
 
@@ -115,7 +116,13 @@ export default function ProductDetails({
   const handleAddToCart = () => {
   if (
     !currentProduct ||
-    !canPurchaseProduct(currentProduct) ||
+    !canPurchaseProduct(currentProduct)
+  ) {
+    return;
+  }
+
+  // Validate selected quantity.
+  if (
     !Number.isSafeInteger(quantity) ||
     quantity < 1 ||
     quantity > Math.min(10, currentProduct.stock)
@@ -123,28 +130,48 @@ export default function ProductDetails({
     return;
   }
 
-    // Adapt the database product to the existing cart-store format.
-    const cartProduct: CartProduct = {
-      id: currentProduct._id,
-      slug: currentProduct.slug,
-      name: currentProduct.name,
-      category: getCategoryLabel(currentProduct.category) as CartProduct["category"],
-      description: currentProduct.description,
-      price: currentProduct.price,
-      originalPrice: currentProduct.compareAtPrice ?? null,
-      available: currentProduct.stock > 0,
-      featured: currentProduct.isFeatured,
-      newArrival: false,
-      imageLabel: currentProduct.name.toUpperCase(),
-    };
+  // Adapt the API product to the cart format.
+  const cartProduct: CartProduct = {
+    id: currentProduct._id,
 
-    addToCart(cartProduct, quantity);
-    setAddedToCart(true);
+    slug: currentProduct.slug,
 
-    window.setTimeout(() => {
-      setAddedToCart(false);
-    }, 2000);
+    name: currentProduct.name,
+
+    category: getCategoryLabel(
+      currentProduct.category
+    ) as CartProduct["category"],
+
+    description: currentProduct.description,
+
+    price: currentProduct.price,
+
+    originalPrice:
+      currentProduct.compareAtPrice ?? null,
+
+    available: true,
+
+    featured: currentProduct.isFeatured,
+
+    newArrival: false,
+
+    imageLabel:
+      currentProduct.name.toUpperCase(),
+
+    image: currentProduct.images?.[0],
+
+    ownershipType:
+      currentProduct.ownershipType,
   };
+
+  addToCart(cartProduct, quantity);
+
+  setAddedToCart(true);
+
+  window.setTimeout(() => {
+    setAddedToCart(false);
+  }, 2000);
+};
 
   if (loading) {
     return (
@@ -341,7 +368,7 @@ export default function ProductDetails({
                 type="button"
                 aria-label="Decrease quantity"
                 disabled={
-                  !canAddToCart ||
+                  !canPurchaseProduct(currentProduct) ||
                   quantity <= 1
                 }
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -363,11 +390,8 @@ export default function ProductDetails({
                   )
                 }
                 disabled={
-                  !canAddToCart ||
-                  quantity >= Math.min(
-                    10,
-                    currentProduct.stock
-                  )
+                  !canPurchaseProduct(currentProduct) ||
+                  quantity >= Math.min(10, currentProduct.stock)
                 }
                 className="p-3 text-[#164e41] disabled:opacity-30"
               >
@@ -384,24 +408,23 @@ export default function ProductDetails({
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={!canAddToCart}
+            disabled={
+              !canPurchaseProduct(currentProduct)
+            }
             className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#164e41] px-7 py-4 font-semibold text-white transition hover:bg-[#103b32] disabled:cursor-not-allowed disabled:bg-[#aab6ad]"
           >
-            {addedToCart ? (
-              <Check size={19} />
+            {addedToCart && canPurchaseProduct(currentProduct) ? (
+              <>
+                <Check size={19} />
+                Added to Cart
+              </>
             ) : (
-              <ShoppingBag size={19} />
-            )}
+              <>
+                <ShoppingBag size={19} />
 
-            {!available
-              ? "Out of Stock"
-              : isVendorProduct
-                ? "Coming Soon"
-                : !canAddToCart
-                  ? "Currently Unavailable"
-                  : addedToCart
-                    ? "Added to Cart"
-                    : "Add to Cart"}
+                {getProductPurchaseLabel(currentProduct)}
+              </>
+            )}
           </button>
 
 {isVendorProduct && (

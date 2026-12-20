@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   getProducts,
   canPurchaseProduct,
+  getProductPurchaseLabel,
   type Product,
 } from "@/services/productService";
 import Link from "next/link";
@@ -143,13 +144,9 @@ export function FeaturedProducts() {
                   )}
 
                   <span className="absolute bottom-4 left-4 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium tracking-wider text-[#164e41]">
-                    {product.stock <= 0
-                      ? "OUT OF STOCK"
-                      : product.ownershipType === "vendor"
-                        ? "COMING SOON"
-                        : canPurchaseProduct(product)
-                          ? "AVAILABLE"
-                          : "UNAVAILABLE"}
+                                        {canPurchaseProduct(product)
+                      ? "AVAILABLE"
+                      : getProductPurchaseLabel(product).toUpperCase()}
                   </span>
                 </div>
 

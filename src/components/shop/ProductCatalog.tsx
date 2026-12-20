@@ -15,6 +15,7 @@ import {
 import {
   getProducts,
   canPurchaseProduct,
+  getProductPurchaseLabel,
   type Product,
 } from "@/services/productService";
 
@@ -396,6 +397,8 @@ function ProductCard({ product }: { product: Product }) {
       featured: product.isFeatured,
       newArrival: false,
       imageLabel: product.name.toUpperCase(),
+      image: product.images?.[0],
+      ownershipType: product.ownershipType,
     };
 
     addToCart(cartProduct, 1);
@@ -495,13 +498,7 @@ function ProductCard({ product }: { product: Product }) {
             disabled={!canAddToCart}
             className="flex items-center justify-center gap-2 rounded-full bg-[#164e41] px-3 py-3 text-sm font-semibold text-white transition hover:bg-[#103b32] disabled:cursor-not-allowed disabled:bg-gray-300"
           >
-            {!available ? (
-              "Out of Stock"
-            ) : isVendorProduct ? (
-              "Coming Soon"
-            ) : !canAddToCart ? (
-              "Unavailable"
-            ) : added ? (
+            {added && canAddToCart ? (
               <>
                 <Check size={16} />
                 Added
@@ -509,7 +506,8 @@ function ProductCard({ product }: { product: Product }) {
             ) : (
               <>
                 <ShoppingBag size={16} />
-                Add to Cart
+
+                {getProductPurchaseLabel(product)}
               </>
             )}
           </button>

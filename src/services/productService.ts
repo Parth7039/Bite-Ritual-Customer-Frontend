@@ -65,22 +65,59 @@ interface ProductResponse {
 // Vendor purchases will be enabled after
 // multi-vendor order management is implemented.
 
+// Controls whether vendor products can be purchased
+// through the customer storefront.
+export const VENDOR_CHECKOUT_ENABLED =
+  process.env.NEXT_PUBLIC_VENDOR_CHECKOUT_ENABLED === "true";
+
+// Determine whether a product is eligible for purchasing.
 export const canPurchaseProduct = (
   product: Product
 ): boolean => {
+  const validOwnership =
+    product.ownershipType === "platform" ||
+    (
+      product.ownershipType === "vendor" &&
+      VENDOR_CHECKOUT_ENABLED
+    );
+
   return (
-    product.ownershipType === "platform" &&
-
+    validOwnership &&
     product.isActive === true &&
-
     Number.isSafeInteger(product.stock) &&
-
     product.stock > 0 &&
-
     Number.isFinite(product.price) &&
-
     product.price > 0
   );
+};
+
+// Generate consistent purchasing labels.
+export const getProductPurchaseLabel = (
+  product: Product
+): string => {
+  if (!product.isActive) {
+    return "Unavailable";
+  }
+
+  if (
+    product.ownershipType === "vendor" &&
+    !VENDOR_CHECKOUT_ENABLED
+  ) {
+    return "Coming Soon";
+  }
+
+  if (
+    Number.isSafeInteger(product.stock) &&
+    product.stock === 0
+  ) {
+    return "Out of Stock";
+  }
+
+  if (!canPurchaseProduct(product)) {
+    return "Unavailable";
+  }
+
+  return "Add to Cart";
 };
 
 // Retrieve public products.

@@ -1,9 +1,12 @@
 
 "use client";
-
+import { useState } from "react";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { useCartStore } from "@/store/cartStore";
+import {
+  useCartStore,
+  type CartItem,
+} from "@/store/cartStore";
 import { useCartHydration } from "@/hooks/useCartHydration";
 
 const formatPrice = (price: number) =>
@@ -12,6 +15,36 @@ const formatPrice = (price: number) =>
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(price);
+
+  function CartProductImage({
+  item,
+}: {
+  item: CartItem;
+}) {
+  const [imageFailed, setImageFailed] =
+    useState(false);
+
+  const hasImage =
+    Boolean(item.image) && !imageFailed;
+
+  return (
+    <div className="relative flex h-32 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#f1f0e8] sm:w-32">
+      {hasImage ? (
+        <img
+          src={item.image}
+          alt={item.name}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="h-full w-full object-contain p-2"
+        />
+      ) : (
+        <span className="px-3 text-center text-xs tracking-[0.16em] text-[#777d75]">
+          {item.imageLabel || item.name}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function CartContent() {
   const hydrated = useCartHydration();
@@ -74,11 +107,10 @@ export default function CartContent() {
               key={item.productId}
               className="flex flex-col gap-5 rounded-2xl border border-[#e7e5dc] p-4 sm:flex-row sm:items-center sm:p-6"
             >
-              <div className="flex h-32 w-full shrink-0 items-center justify-center rounded-xl bg-[#f1f0e8] sm:w-32">
-                <span className="px-3 text-center text-xs tracking-[0.16em] text-[#777d75]">
-                  {item.imageLabel}
-                </span>
-              </div>
+              <CartProductImage
+                key={item.image || item.productId}
+                item={item}
+              />
 
               <div className="flex-1">
                 <Link
