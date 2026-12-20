@@ -77,8 +77,11 @@ export interface CreateOrderPayload {
   items: {
     productId: string;
     quantity: number;
+    expectedUnitPrice: number;
   }[];
+
   addressId: string;
+
   paymentMethod: "cod";
 }
 
