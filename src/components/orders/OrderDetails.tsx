@@ -2,6 +2,8 @@
 "use client";
 import {
   getProducts,
+  canPurchaseProduct,
+  getProductPurchaseLabel,
   type Product as ApiProduct,
 } from "@/services/productService";
 
@@ -10,8 +12,18 @@ import type {
   ProductCategory,
 } from "@/data/products";
 
-import { useCartStore } from "@/store/cartStore";
-import { useEffect, useState } from "react";
+import {
+  useCartStore,
+  MAX_CART_QUANTITY,
+} from "@/store/cartStore";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { useCartHydration } from "@/hooks/useCartHydration";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -78,6 +90,9 @@ export default function OrderDetails() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const addToCart = useCartStore((state) => state.addToCart);
+  const cartHydrated = useCartHydration();
+
+  const reorderLock = useRef(false);
 
   const [reorderLoading, setReorderLoading] = useState(false);
   const [reorderError, setReorderError] = useState("");
@@ -147,7 +162,15 @@ useEffect(() => {
 };
 
 const handleReorder = async () => {
-  if (!order) return;
+  if (
+    !order ||
+    !cartHydrated ||
+    reorderLock.current
+  ) {
+    return;
+  }
+
+  reorderLock.current = true;
 
   try {
     setReorderLoading(true);
@@ -155,42 +178,110 @@ const handleReorder = async () => {
     setReorderMessage("");
     setReorderAddedCount(0);
 
-    // Fetch current active products and prices.
+    // Retrieve current publicly available products.
     const liveProducts = await getProducts();
 
-    const existingCart = useCartStore.getState().items;
-
-    const cartQuantities = new Map(
-      existingCart.map((item) => [item.productId, item.quantity])
+    // Create a lookup map for faster product matching.
+    const productMap = new Map(
+      liveProducts.map((product) => [
+        product._id,
+        product,
+      ])
     );
 
-    const categoryMap: Record<ApiProduct["category"], ProductCategory> = {
+    // Retrieve the latest shopping cart state.
+    const existingCart =
+      useCartStore.getState().items;
+
+    const cartQuantities = new Map(
+      existingCart.map((item) => [
+        item.productId,
+        item.quantity,
+      ])
+    );
+
+    // Convert backend categories into store categories.
+    const categoryMap: Record<
+      ApiProduct["category"],
+      ProductCategory
+    > = {
       toothpaste: "Toothpaste Tablets",
       toothbrush: "Toothbrushes",
       "tongue-care": "Tongue Scrapers",
       bundles: "Bundles",
     };
 
-    let addedCount = 0;
+    // Track reorder results.
+    const addedProducts = new Set<string>();
+
+    let addedUnits = 0;
+
     const unavailableProducts: string[] = [];
+
     const limitedProducts: string[] = [];
 
+    const priceChangedProducts = new Set<string>();
+
     for (const orderedItem of order.items) {
-      const product = liveProducts.find(
-        (item) => item._id === orderedItem.productId && item.isActive
+      const product = productMap.get(
+        orderedItem.productId
       );
 
-      // Product was deleted, deactivated, or is unavailable.
-      if (!product || product.price <= 0) {
-        unavailableProducts.push(orderedItem.name);
+      // Product is no longer publicly available.
+      if (!product) {
+        unavailableProducts.push(
+          `${orderedItem.name} (unavailable)`
+        );
+
         continue;
       }
 
-      const currentCartQuantity =
-        cartQuantities.get(product._id) || 0;
+      // Validate platform or marketplace purchasing.
+      if (!canPurchaseProduct(product)) {
+        unavailableProducts.push(
+          `${product.name} (${getProductPurchaseLabel(product)})`
+        );
 
-      const remainingStock = product.stock - currentCartQuantity;
-      const remainingCartCapacity = 10 - currentCartQuantity;
+        continue;
+      }
+
+      // Validate historical order quantity.
+      if (
+        !Number.isSafeInteger(orderedItem.quantity) ||
+        orderedItem.quantity < 1
+      ) {
+        unavailableProducts.push(
+          `${product.name} (invalid order quantity)`
+        );
+
+        continue;
+      }
+
+      // Check quantity already present in the cart.
+      const currentCartQuantity =
+        cartQuantities.get(product._id) ?? 0;
+
+      if (
+        !Number.isSafeInteger(currentCartQuantity) ||
+        currentCartQuantity < 0
+      ) {
+        limitedProducts.push(
+          `${product.name} (please update your cart)`
+        );
+
+        continue;
+      }
+
+      // Calculate remaining stock and cart capacity.
+      const remainingStock = Math.max(
+        0,
+        product.stock - currentCartQuantity
+      );
+
+      const remainingCartCapacity = Math.max(
+        0,
+        MAX_CART_QUANTITY - currentCartQuantity
+      );
 
       const quantityToAdd = Math.min(
         orderedItem.quantity,
@@ -198,67 +289,128 @@ const handleReorder = async () => {
         remainingCartCapacity
       );
 
+      // No additional units can be added.
       if (quantityToAdd <= 0) {
-        limitedProducts.push(orderedItem.name);
+        limitedProducts.push(
+          `${product.name} (stock or cart limit reached)`
+        );
+
         continue;
       }
 
+      // Create cart product using current information.
       const cartProduct: StoreProduct = {
         id: product._id,
+
         slug: product.slug,
+
         name: product.name,
+
         category: categoryMap[product.category],
+
         description: product.description,
+
         price: product.price,
-        originalPrice: product.compareAtPrice ?? null,
-        available: product.isActive && product.stock > 0,
+
+        originalPrice:
+          product.compareAtPrice ?? null,
+
+        available: true,
+
         featured: product.isFeatured,
+
         newArrival: false,
-        imageLabel: product.images?.[0] || product.name,
+
+        imageLabel: product.name.toUpperCase(),
+
+        image: product.images?.[0] ?? "",
+
+        ownershipType: product.ownershipType,
       };
 
+      // Add the verified quantity to the cart.
       addToCart(cartProduct, quantityToAdd);
 
+      // Update temporary cart quantities.
       cartQuantities.set(
         product._id,
         currentCartQuantity + quantityToAdd
       );
 
-      addedCount += 1;
+      addedProducts.add(product._id);
 
+      addedUnits += quantityToAdd;
+
+      // Detect changes from the original order price.
+      if (orderedItem.unitPrice !== product.price) {
+        priceChangedProducts.add(product.name);
+      }
+
+      // Record partially fulfilled reorder quantities.
       if (quantityToAdd < orderedItem.quantity) {
         limitedProducts.push(
-          `${orderedItem.name} (added ${quantityToAdd} of ${orderedItem.quantity})`
+          `${product.name} ` +
+          `(added ${quantityToAdd} of ${orderedItem.quantity} units)`
         );
       }
     }
 
+    const addedCount = addedProducts.size;
+
     setReorderAddedCount(addedCount);
 
-    if (addedCount === 0) {
-      setReorderError(
-        "None of the products in this order are currently available in sufficient quantities."
+    // Generate the reorder result message.
+    const messages: string[] = [];
+
+    if (addedCount > 0) {
+      messages.push(
+        `${addedUnits} unit(s) across ${addedCount} ` +
+        `product(s) added to your cart using current prices.`
       );
-      return;
+    } else {
+      messages.push(
+        "No additional products could be added to your cart."
+      );
     }
 
-    let message = `${addedCount} product(s) added to your cart using current prices.`;
-
     if (unavailableProducts.length > 0) {
-      message += ` Unavailable: ${unavailableProducts.join(", ")}.`;
+      messages.push(
+        `Unavailable: ${unavailableProducts.join(", ")}.`
+      );
     }
 
     if (limitedProducts.length > 0) {
-      message += ` Quantity limited: ${limitedProducts.join(", ")}.`;
+      messages.push(
+        `Quantity limited: ${limitedProducts.join(", ")}.`
+      );
+    }
+
+    if (priceChangedProducts.size > 0) {
+      messages.push(
+        `Prices updated: ${Array.from(
+          priceChangedProducts
+        ).join(", ")}.`
+      );
+    }
+
+    const message = messages.join(" ");
+
+    if (addedCount === 0) {
+      setReorderError(message);
+      return;
     }
 
     setReorderMessage(message);
   } catch (error) {
     console.error("Reorder error:", error);
+
     setReorderError(
-      "Unable to reorder these products. Please try again."
+      "Unable to reorder these products. " +
+      "Please review your cart and try again."
     );
   } finally {
+    reorderLock.current = false;
+
     setReorderLoading(false);
   }
 };
@@ -676,11 +828,16 @@ const handleReorder = async () => {
             View all orders
           </Link>
           <button
+            type="button"
             onClick={handleReorder}
-            disabled={reorderLoading}
+            disabled={reorderLoading || !cartHydrated}
             className="inline-flex flex-1 items-center justify-center rounded-full border border-[#164E41] px-6 py-4 text-sm font-semibold text-[#164E41] transition hover:bg-[#eaf3e7] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {reorderLoading ? "Adding Products..." : "Reorder"}
+            {!cartHydrated
+              ? "Preparing Cart..."
+              : reorderLoading
+                ? "Checking Availability..."
+                : "Reorder"}
           </button>
         </div>
 
