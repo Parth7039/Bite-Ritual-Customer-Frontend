@@ -31,19 +31,19 @@ import {
   Package,
   MapPin,
   CreditCard,
-  Truck,
   CheckCircle2,
-  Circle,
   X,
 } from "lucide-react";
 import axios from "axios";
 
 import {
   getOrderById,
-  CustomerOrder,
+  type CustomerOrder,
   cancelOrder,
+  canCustomerCancelOrder,
 } from "@/services/orderService";
 
+import OrderShipmentTracking from "./OrderShipmentTracking";
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -64,16 +64,6 @@ const formatDate = (date: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
-
-const orderStages = [
-  "placed",
-  "payment_confirmed",
-  "processing",
-  "packed",
-  "shipped",
-  "out_for_delivery",
-  "delivered",
-];
 
 export default function OrderDetails() {
   const params = useParams();
@@ -143,10 +133,24 @@ useEffect(() => {
     setCancelLoading(true);
     setCancelError("");
 
-    const updatedOrder = await cancelOrder(order._id);
+    await cancelOrder(order._id);
 
-    setOrder(updatedOrder);
     setShowCancelConfirm(false);
+
+    try {
+      const refreshedOrder =
+        await getOrderById(order._id);
+
+      setOrder(refreshedOrder);
+
+    } catch {
+      setOrder(null);
+
+      setError(
+        "Your order was cancelled, but the updated " +
+        "details could not be loaded. Please refresh this page."
+      );
+    }
   } catch (err) {
     if (axios.isAxiosError(err)) {
       setCancelError(
@@ -416,15 +420,6 @@ const handleReorder = async () => {
 };
 
 
-  const getCurrentStage = (status: string) => {
-    if (status === "cancelled" || status === "refunded" ||
-        status === "returned" || status === "delivery_failed") {
-      return -1;
-    }
-
-    return orderStages.indexOf(status);
-  };
-
   if (loading) {
     return (
       <main className="min-h-screen bg-[#F7F4EC] px-5 py-20 text-center">
@@ -456,17 +451,8 @@ const handleReorder = async () => {
     );
   }
 
-  const currentStage = getCurrentStage(order.orderStatus);
   const canCancelOrder =
-  ["placed", "processing"].includes(order.orderStatus) &&
-  !["paid", "refunded"].includes(order.paymentStatus);
-
-  const exceptionalStatus = [
-    "cancelled",
-    "refunded",
-    "returned",
-    "delivery_failed",
-  ].includes(order.orderStatus);
+  canCustomerCancelOrder(order);
 
   return (
     <main className="min-h-screen bg-[#F7F4EC] px-5 py-12">
@@ -550,7 +536,8 @@ const handleReorder = async () => {
           Need to cancel your order?
         </h2>
         <p className="mt-1 text-sm text-gray-500">
-          You can cancel this order before it is packed.
+          You can cancel the remaining shipments when all
+          of them are eligible for cancellation.
         </p>
       </div>
 
@@ -575,115 +562,7 @@ const handleReorder = async () => {
   </section>
 )}
 
-
-        {/* Order status */}
-        <section className="mb-6 rounded-2xl border border-[#E5E1D7] bg-white p-6">
-          <h2 className="text-lg font-semibold text-[#292D29]">
-            Order Status
-          </h2>
-
-          <p className="mt-3 inline-flex rounded-full bg-[#D9E5D5] px-4 py-2 text-sm font-medium text-[#164E41]">
-            {formatStatus(order.orderStatus)}
-          </p>
-
-          {exceptionalStatus ? (
-            <p className="mt-4 text-sm text-gray-600">
-              {order.orderStatus === "cancelled" &&
-                "This order has been cancelled."}
-              {order.orderStatus === "refunded" &&
-                "This order has been refunded."}
-              {order.orderStatus === "returned" &&
-                "This order has been returned."}
-              {order.orderStatus === "delivery_failed" &&
-                "Delivery could not be completed."}
-            </p>
-          ) : (
-            <div className="mt-7 space-y-5">
-              {orderStages.map((stage, index) => {
-                const completed = index <= currentStage;
-
-                return (
-                  <div key={stage} className="flex items-start gap-3">
-                    {completed ? (
-                      <CheckCircle2
-                        size={20}
-                        className="shrink-0 text-[#164E41]"
-                      />
-                    ) : (
-                      <Circle
-                        size={20}
-                        className="shrink-0 text-gray-300"
-                      />
-                    )}
-
-                    <div>
-                      <p className={`text-sm font-medium ${
-                        completed ? "text-[#164E41]" : "text-gray-400"
-                      }`}>
-                        {formatStatus(stage)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Tracking information */}
-        <section className="mb-6 rounded-2xl border border-[#E5E1D7] bg-white p-6">
-          <div className="flex items-center gap-2">
-            <Truck size={20} className="text-[#164E41]" />
-            <h2 className="text-lg font-semibold text-[#292D29]">
-              Shipment Tracking
-            </h2>
-          </div>
-
-          {order.courierName || order.trackingNumber ? (
-            <div className="mt-5 space-y-3 text-sm text-gray-600">
-              {order.courierName && (
-                <p>Courier: {order.courierName}</p>
-              )}
-
-              {order.trackingNumber && (
-                <p>Tracking number: {order.trackingNumber}</p>
-              )}
-
-              {order.trackingUrl && (
-                <a
-                  href={order.trackingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block font-semibold text-[#164E41] underline"
-                >
-                  Track shipment
-                </a>
-              )}
-            </div>
-          ) : (
-            <p className="mt-4 text-sm text-gray-500">
-              Tracking information will appear here once your order is shipped.
-            </p>
-          )}
-
-          {order.trackingHistory?.length > 0 && (
-            <div className="mt-6 space-y-5 border-l-2 border-[#D9E5D5] pl-5">
-              {order.trackingHistory.map((event, index) => (
-                <div key={index}>
-                  <p className="text-sm font-semibold text-[#292D29]">
-                    {formatStatus(event.status)}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-600">
-                    {event.description}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-400">
-                    {formatDate(event.timestamp)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+<OrderShipmentTracking order={order} />
 
         {/* Purchased products */}
         <section className="mb-6 rounded-2xl border border-[#E5E1D7] bg-white p-6">
@@ -773,9 +652,32 @@ const handleReorder = async () => {
             </div>
 
             <div className="flex justify-between border-t border-gray-100 pt-4 text-base font-semibold text-[#164E41]">
-              <span>Total</span>
+              <span>Original order total</span>
               <span>{formatCurrency(order.totalAmount)}</span>
             </div>
+
+            {typeof order.cancelledSubtotal === "number" &&
+              order.cancelledSubtotal > 0 && (
+                <div className="flex justify-between text-red-600">
+                  <span>Cancelled items</span>
+
+                  <span>
+                    - {formatCurrency(order.cancelledSubtotal)}
+                  </span>
+                </div>
+              )}
+
+            {order.remainingAmount !== undefined && (
+              <div className="flex justify-between border-t border-gray-100 pt-4 font-semibold text-[#164E41]">
+                <span>Remaining order value</span>
+
+                <span>
+                  {order.remainingAmount === null
+                    ? "Unavailable"
+                    : formatCurrency(order.remainingAmount)}
+                </span>
+              </div>
+            )}
 
             <div className="flex justify-between pt-2 text-gray-600">
               <span>Payment Method</span>

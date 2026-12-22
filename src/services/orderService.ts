@@ -5,10 +5,11 @@ export interface OrderItem {
   productId: string;
   name: string;
   slug: string;
-  image?: string;
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  image?: string | null;
+  ownershipType?: "platform" | "vendor";
 }
 
 export interface ShippingAddress {
@@ -28,6 +29,54 @@ export interface TrackingEvent {
   timestamp: string;
 }
 
+export type FulfillmentStatus =
+  | "placed"
+  | "processing"
+  | "packed"
+  | "shipped"
+  | "out_for_delivery"
+  | "delivered"
+  | "cancelled"
+  | "delivery_failed"
+  | "returned";
+
+export type OrderAllocationStatus =
+  | "legacy"
+  | "complete"
+  | "inconsistent";
+
+export interface CustomerFulfillment {
+  id: string;
+
+  fulfillmentNumber: string;
+
+  sellerName: string;
+
+  ownershipType: "platform" | "vendor";
+
+  status: FulfillmentStatus;
+
+  subtotal: number;
+
+  items: OrderItem[];
+
+  courierName?: string | null;
+
+  trackingNumber?: string | null;
+
+  shippedAt?: string | null;
+
+  deliveredAt?: string | null;
+
+  cancelledAt?: string | null;
+
+  trackingHistory: TrackingEvent[];
+
+  createdAt: string;
+
+  updatedAt: string;
+}
+
 export interface CustomerOrder {
   shippingAddress: ShippingAddress;
   trackingHistory: TrackingEvent[];
@@ -41,6 +90,15 @@ export interface CustomerOrder {
   paymentMethod: string;
   paymentStatus: string;
   orderStatus: string;
+  displayStatus?: string;
+  allocationStatus?: OrderAllocationStatus;
+  fulfillmentVersion?: 1 | null;
+  fulfillmentCount?: number;
+  fulfillments?: CustomerFulfillment[];
+  hasPartialCancellation?: boolean;
+  canCancel?: boolean;
+  cancelledSubtotal?: number | null;
+  remainingAmount?: number | null;
   trackingNumber?: string;
   courierName?: string;
   trackingUrl?: string;
@@ -113,4 +171,67 @@ export const cancelOrder = async (
   }>(`/orders/${orderId}/cancel`);
 
   return response.data.order;
+};
+
+export const getOrderDisplayStatus = (
+  order: CustomerOrder
+): string => {
+  if (order.allocationStatus === "inconsistent") {
+    return "tracking_unavailable";
+  }
+
+  if (order.displayStatus) {
+    return order.displayStatus;
+  }
+
+  if (order.fulfillmentVersion === 1) {
+    return "tracking_unavailable";
+  }
+
+  return order.orderStatus;
+};
+
+export const formatOrderDisplayStatus = (
+  status: string
+): string => {
+  switch (status) {
+    case "mixed_fulfillment":
+      return "Multiple shipment stages";
+
+    case "tracking_unavailable":
+      return "Tracking unavailable";
+
+    default:
+      return status
+        .replace(/_/g, " ")
+        .replace(/\b\w/g, (char) =>
+          char.toUpperCase()
+        );
+  }
+};
+
+export const canCustomerCancelOrder = (
+  order: CustomerOrder
+): boolean => {
+  if (order.allocationStatus === "inconsistent") {
+    return false;
+  }
+
+  if (typeof order.canCancel === "boolean") {
+    return order.canCancel;
+  }
+
+  // Modern orders require server-confirmed permission.
+  if (order.fulfillmentVersion === 1) {
+    return false;
+  }
+
+  // Compatibility with historical COD orders.
+  return (
+    order.paymentMethod === "cod" &&
+    order.paymentStatus === "cod_pending" &&
+    ["placed", "processing"].includes(
+      order.orderStatus
+    )
+  );
 };

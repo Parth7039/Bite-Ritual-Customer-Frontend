@@ -9,7 +9,9 @@ import axios from "axios";
 
 import {
   getMyOrders,
-  CustomerOrder,
+  type CustomerOrder,
+  getOrderDisplayStatus,
+  formatOrderDisplayStatus,
 } from "@/services/orderService";
 
 const formatCurrency = (amount: number) =>
@@ -179,9 +181,11 @@ export default function OrderHistory() {
 
                   <div className="flex flex-wrap gap-2">
                     <span
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(order.orderStatus)}`}
+                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(getOrderDisplayStatus(order))}`}
                     >
-                      {formatStatus(order.orderStatus)}
+                      {formatOrderDisplayStatus(
+                        getOrderDisplayStatus(order)
+                      )}
                     </span>
 
                     <span
@@ -189,6 +193,23 @@ export default function OrderHistory() {
                     >
                       Payment: {formatStatus(order.paymentStatus)}
                     </span>
+                  </div>
+                  <div className="flex flex-col gap-2 text-xs">
+                    {order.allocationStatus === "complete" &&
+                      typeof order.fulfillmentCount === "number" && (
+                        <span className="text-gray-500">
+                          {order.fulfillmentCount}{" "}
+                          {order.fulfillmentCount === 1
+                            ? "shipment"
+                            : "shipments"}
+                        </span>
+                      )}
+
+                    {order.hasPartialCancellation && (
+                      <span className="font-medium text-amber-700">
+                        Partially cancelled
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -224,12 +245,21 @@ export default function OrderHistory() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-5">
                   <div>
                     <p className="text-xs text-gray-500">
-                      Total amount
+                      Original order total
                     </p>
 
                     <p className="mt-1 text-lg font-semibold text-[#164E41]">
                       {formatCurrency(order.totalAmount)}
                     </p>
+                    {order.remainingAmount !== undefined &&
+                      order.remainingAmount !== order.totalAmount && (
+                        <p className="mt-2 text-sm text-gray-600">
+                          Remaining value:{" "}
+                          {order.remainingAmount === null
+                            ? "Unavailable"
+                            : formatCurrency(order.remainingAmount)}
+                        </p>
+                      )}
                   </div>
 
                   <p className="text-xs text-gray-500">
