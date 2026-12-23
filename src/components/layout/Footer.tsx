@@ -48,7 +48,7 @@ export default function Footer() {
 
           <div className="mt-7 flex gap-3">
             <a
-              href="#"
+              href="https://www.instagram.com/biteritual07/"
               aria-label="Instagram"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/85 transition hover:border-[#C8EB78] hover:bg-[#C8EB78] hover:text-[#141815]"
             >
