@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import ProductDetails from "@/components/products/ProductDetails";
+import { ProductDetailsSkeleton } from "@/components/ui/Skeleton";
 
 type ProductPageProps = {
   params: Promise<{
@@ -15,7 +16,7 @@ async function ProductPageContent({ params }: ProductPageProps) {
 
 export default function ProductPage({ params }: ProductPageProps) {
   return (
-    <Suspense fallback={<div>Loading product...</div>}>
+    <Suspense fallback={<ProductDetailsSkeleton />}>
       <ProductPageContent params={params} />
     </Suspense>
   );

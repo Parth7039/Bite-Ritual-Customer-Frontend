@@ -1,15 +1,27 @@
-
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  ShoppingBag,
-  UserRound,
   CreditCard,
   FileText,
   Scale,
+  ShoppingBag,
+  UserRound,
 } from "lucide-react";
+import {
+  PolicyPageLayout,
+  type PolicySectionItem,
+} from "@/components/ui/PolicyLayout";
+import { LinkButton } from "@/components/ui/Button";
+import { FadeIn } from "@/components/motion/MotionPrimitives";
 
-const sections = [
+export const metadata: Metadata = {
+  title: "Terms & Conditions",
+  description:
+    "Terms & Conditions governing access to and purchases from Bite Ritual.",
+};
+
+const sections: PolicySectionItem[] = [
   {
     number: "01",
     title: "Acceptance of Terms",
@@ -185,239 +197,120 @@ const sections = [
 
 export default function TermsPage() {
   return (
-    <main className="bg-[#F7F4EC] text-[#292D29]">
-      {/* Hero */}
-      <section className="px-6 py-20 text-center md:py-28">
-        <div className="mx-auto max-w-4xl">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-            <Scale size={27} />
-          </div>
+    <PolicyPageLayout
+      eyebrow="Legal Information"
+      indexLabel="TOS"
+      heroIcon={<Scale size={22} />}
+      title="Terms &"
+      highlight="Conditions."
+      subtitle="Please review the terms that apply when you access our website, create an account or purchase our products."
+      lastUpdated="Last updated: December 1, 2026"
+      introIcon={<FileText size={20} />}
+      introTitle="Welcome to our store."
+      introBody={
+        <p>
+          These Terms &amp; Conditions govern your access to and use of this
+          website and its shopping services. References to &ldquo;we&rdquo;,
+          &ldquo;us&rdquo; and &ldquo;our&rdquo; refer to the business operating
+          this website. Its final legal identity and contact details will be
+          provided in the published version.
+        </p>
+      }
+      sectionsEyebrow="Website Terms"
+      sectionsTitle="The details that matter."
+      sections={sections}
+      extraMiddle={
+        <section className="border-y border-[#DCD8CC] bg-white px-4 py-16 sm:px-6 md:py-20">
+          <FadeIn className="container mx-auto max-w-5xl">
+            <div className="mb-10 text-center">
+              <p className="section-label justify-center">
+                <span className="h-2 w-2 rounded-full bg-[#164E41]" />
+                Helpful Information
+              </p>
 
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#164E41]">
-            Legal Information
-          </p>
-
-          <h1 className="text-4xl font-medium tracking-tight md:text-6xl">
-            Terms &
-            <span className="text-[#164E41]"> Conditions.</span>
-          </h1>
-
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-[#777D75] md:text-lg">
-            Please review the terms that apply when you access our
-            website, create an account or purchase our products.
-          </p>
-
-          <p className="mt-6 text-xs text-[#777D75]">
-            Last updated: December 1, 2026
-          </p>
-        </div>
-      </section>
-
-      {/* Introduction */}
-      <section className="bg-white px-6 py-14">
-        <div className="mx-auto max-w-4xl">
-          <div className="rounded-2xl border border-[#E8E9E2] bg-[#F7F4EC] p-7 md:p-9">
-            <div className="flex gap-5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                <FileText size={22} />
-              </div>
-
-              <div>
-                <h2 className="text-xl font-medium">
-                  Welcome to our store.
-                </h2>
-
-                <p className="mt-4 text-sm leading-7 text-[#777D75]">
-                  These Terms & Conditions govern your access to and
-                  use of this website and its shopping services.
-                  References to "we", "us" and "our" refer to the
-                  business operating this website. Its final legal
-                  identity and contact details will be provided in
-                  the published version.
-                </p>
-              </div>
+              <h2 className="section-heading mt-3">Explore our policies.</h2>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Terms sections */}
-      <section className="px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-12">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#164E41]">
-              Website Terms
-            </p>
-
-            <h2 className="text-3xl font-medium tracking-tight md:text-4xl">
-              The details that matter.
-            </h2>
-          </div>
-
-          <div className="space-y-5">
-            {sections.map((section) => (
-              <article
-                key={section.number}
-                className="rounded-3xl border border-[#E5E6DF] bg-white p-7 md:p-9"
+            <div className="grid gap-5 md:grid-cols-3">
+              <Link
+                href="/privacy-policy"
+                className="group rounded-2xl border border-[#DCD8CC] bg-[#F7F4EC] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#164E41]"
               >
-                <div className="flex gap-5">
-                  <span className="pt-1 text-sm font-semibold tracking-widest text-[#164E41]">
-                    {section.number}
-                  </span>
-
-                  <div className="min-w-0">
-                    <h3 className="text-xl font-medium">
-                      {section.title}
-                    </h3>
-
-                    <p className="mt-4 text-sm leading-7 text-[#777D75]">
-                      {section.description}
-                    </p>
-
-                    <ul className="mt-5 space-y-3">
-                      {section.points.map((point) => (
-                        <li
-                          key={point}
-                          className="flex gap-3 text-sm leading-6 text-[#777D75]"
-                        >
-                          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#164E41]" />
-                          {point}
-                        </li>
-                      ))}
-                    </ul>
-
-                    {section.link && (
-                      <Link
-                        href={section.link.href}
-                        className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-[#164E41] hover:underline"
-                      >
-                        {section.link.label}
-                        <ArrowRight size={15} />
-                      </Link>
-                    )}
-                  </div>
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <UserRound size={20} />
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* Quick links */}
-      <section className="bg-white px-6 py-16 md:py-20">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-10 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#164E41]">
-              Helpful Information
-            </p>
+                <h3 className="font-display mt-5 text-2xl font-bold text-[#171B18]">
+                  Privacy Policy
+                </h3>
 
-            <h2 className="text-3xl font-medium tracking-tight">
-              Explore our policies.
-            </h2>
-          </div>
+                <p className="mt-2 text-sm leading-6 text-[#5D635B]">
+                  Learn how customer information is handled.
+                </p>
 
-          <div className="grid gap-5 md:grid-cols-3">
-            <Link
-              href="/privacy-policy"
-              className="group rounded-2xl border border-[#E5E6DF] p-7 transition hover:border-[#164E41]"
-            >
-              <UserRound
-                size={23}
-                className="text-[#164E41]"
-              />
+                <ArrowRight
+                  size={16}
+                  className="mt-5 text-[#164E41] transition-transform group-hover:translate-x-1"
+                />
+              </Link>
 
-              <h3 className="mt-5 font-medium">
-                Privacy Policy
-              </h3>
+              <Link
+                href="/shipping-policy"
+                className="group rounded-2xl border border-[#252B26] bg-[#141815] p-7 text-[#F7F4EC] transition-all duration-300 hover:-translate-y-1 hover:border-[#C8EB78]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C8EB78] text-[#141815]">
+                  <ShoppingBag size={20} />
+                </div>
 
-              <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                Learn how customer information is handled.
-              </p>
+                <h3 className="font-display mt-5 text-2xl font-bold text-white">
+                  Shipping Policy
+                </h3>
 
-              <ArrowRight
-                size={17}
-                className="mt-5 text-[#164E41] transition group-hover:translate-x-1"
-              />
-            </Link>
+                <p className="mt-2 text-sm leading-6 text-white/75">
+                  Understand order delivery and tracking.
+                </p>
 
-            <Link
-              href="/shipping-policy"
-              className="group rounded-2xl border border-[#E5E6DF] p-7 transition hover:border-[#164E41]"
-            >
-              <ShoppingBag
-                size={23}
-                className="text-[#164E41]"
-              />
+                <ArrowRight
+                  size={16}
+                  className="mt-5 text-[#C8EB78] transition-transform group-hover:translate-x-1"
+                />
+              </Link>
 
-              <h3 className="mt-5 font-medium">
-                Shipping Policy
-              </h3>
+              <Link
+                href="/returns-policy"
+                className="group rounded-2xl border border-[#DCD8CC] bg-[#F7F4EC] p-7 transition-all duration-300 hover:-translate-y-1 hover:border-[#164E41]"
+              >
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <CreditCard size={20} />
+                </div>
 
-              <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                Understand order delivery and tracking.
-              </p>
+                <h3 className="font-display mt-5 text-2xl font-bold text-[#171B18]">
+                  Returns &amp; Refunds
+                </h3>
 
-              <ArrowRight
-                size={17}
-                className="mt-5 text-[#164E41] transition group-hover:translate-x-1"
-              />
-            </Link>
+                <p className="mt-2 text-sm leading-6 text-[#5D635B]">
+                  Review cancellation and refund information.
+                </p>
 
-            <Link
-              href="/returns-policy"
-              className="group rounded-2xl border border-[#E5E6DF] p-7 transition hover:border-[#164E41]"
-            >
-              <CreditCard
-                size={23}
-                className="text-[#164E41]"
-              />
-
-              <h3 className="mt-5 font-medium">
-                Returns & Refunds
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                Review cancellation and refund information.
-              </p>
-
-              <ArrowRight
-                size={17}
-                className="mt-5 text-[#164E41] transition group-hover:translate-x-1"
-              />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Contact CTA */}
-      <section className="px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-4xl rounded-[2rem] bg-[#164E41] px-7 py-14 text-center text-white md:px-14 md:py-20">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
-            <FileText size={25} />
-          </div>
-
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#D9E5D5]">
-            Need Clarification?
-          </p>
-
-          <h2 className="text-3xl font-medium tracking-tight md:text-4xl">
-            We're happy to help.
-          </h2>
-
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/75">
-            If you have a question about these terms or your
-            experience with our store, please contact our team.
-          </p>
-
-          <Link
-            href="/contact"
-            className="mt-8 inline-flex items-center gap-3 rounded-full bg-[#F7F4EC] px-7 py-4 text-sm font-medium !text-black transition hover:bg-white"
-          >
-            Contact Us
-            <ArrowRight size={17} />
-          </Link>
-        </div>
-      </section>
-    </main>
+                <ArrowRight
+                  size={16}
+                  className="mt-5 text-[#164E41] transition-transform group-hover:translate-x-1"
+                />
+              </Link>
+            </div>
+          </FadeIn>
+        </section>
+      }
+      ctaIcon={<FileText size={22} />}
+      ctaEyebrow="Need Clarification?"
+      ctaTitle="We're happy to help."
+      ctaBody="If you have a question about these terms or your experience with our store, please contact our team."
+      ctaActions={
+        <LinkButton href="/contact" variant="lime" size="lg">
+          Contact Us
+          <ArrowRight size={16} />
+        </LinkButton>
+      }
+    />
   );
 }

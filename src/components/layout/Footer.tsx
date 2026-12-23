@@ -10,6 +10,7 @@ const footerLinks = {
     { label: "Our Story", href: "/about" },
     { label: "Why Hydroxyapatite", href: "/why-hydroxyapatite" },
     { label: "How to Use", href: "/how-to-use" },
+    { label: "Ingredients", href: "/ingredrients" },
   ],
   Support: [
     { label: "FAQs", href: "/faqs" },
@@ -27,40 +28,39 @@ export default function Footer() {
   const currentYear = 2026;
 
   return (
-    <footer className="bg-[#164e41] text-white">
-      <div className="container grid grid-cols-1 gap-12 py-16 md:grid-cols-2 lg:grid-cols-5">
+    <footer className="border-t border-[#252B26] bg-[#141815] text-[#F7F4EC]">
+      <div className="container grid grid-cols-1 gap-10 py-16 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
         {/* Brand section */}
         <div className="lg:col-span-2">
           <Link href="/" className="inline-block">
-            <h2 className="text-3xl font-semibold tracking-[0.12em]">
-              CLEAN
+            <h2 className="font-display text-4xl font-extrabold tracking-[-0.03em] text-[#F7F4EC]">
+              BITE RITUAL
             </h2>
-            <p className="mt-1 text-[10px] tracking-[0.35em] text-white/70">
-              ORAL CARE
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.34em] text-[#C8EB78]">
+              Oral Care
             </p>
           </Link>
 
           <p className="mt-6 max-w-sm text-sm leading-7 text-white/70">
-            Rethinking everyday oral care with thoughtful
-            products, simpler routines and a more conscious
-            approach to daily essentials.
+            Rethinking everyday oral care with thoughtful products, simpler
+            routines and a more conscious approach to daily essentials.
           </p>
 
-          <div className="mt-7 flex gap-4">
+          <div className="mt-7 flex gap-3">
             <a
               href="#"
               aria-label="Instagram"
-              className="rounded-full border border-white/30 p-2.5 transition hover:bg-white hover:text-[#164e41]"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/85 transition hover:border-[#C8EB78] hover:bg-[#C8EB78] hover:text-[#141815]"
             >
-              <FaInstagram size={17} />
+              <FaInstagram size={16} />
             </a>
 
             <a
               href="#"
               aria-label="Facebook"
-              className="rounded-full border border-white/30 p-2.5 transition hover:bg-white hover:text-[#164e41]"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/85 transition hover:border-[#C8EB78] hover:bg-[#C8EB78] hover:text-[#141815]"
             >
-              <FaFacebookF size={17} />
+              <FaFacebookF size={16} />
             </a>
           </div>
         </div>
@@ -68,16 +68,17 @@ export default function Footer() {
         {/* Footer links */}
         {Object.entries(footerLinks).map(([heading, links]) => (
           <div key={heading}>
-            <h3 className="mb-6 text-xs font-semibold uppercase tracking-[0.15em]">
+            <h3 className="mb-5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-[#C8EB78]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C8EB78]" />
               {heading}
             </h3>
 
-            <ul className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-3.5">
               {links.map((link) => (
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-sm text-white/65 transition hover:text-white"
+                    className="inline-block text-sm text-white/70 transition hover:translate-x-1 hover:text-[#C8EB78]"
                   >
                     {link.label}
                   </Link>
@@ -89,16 +90,17 @@ export default function Footer() {
       </div>
 
       {/* Bottom footer */}
-      <div className="border-t border-white/15">
-        <div className="container flex flex-col justify-between gap-4 py-6 text-xs text-white/60 sm:flex-row">
-          <p>
-            © {currentYear} Clean Oral Care. All rights reserved.
-          </p>
+      <div className="border-t border-white/10 bg-[#0E110F]">
+        <div className="container flex flex-col justify-between gap-4 py-6 text-xs text-white/60 sm:flex-row sm:items-center">
+          <p>© {currentYear} Bite Ritual. All rights reserved.</p>
 
-          <p className="flex items-center gap-1">
-            Made for a better everyday routine.
-            <ArrowUpRight size={13} />
-          </p>
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-1.5 font-semibold text-white/80 transition hover:text-[#C8EB78]"
+          >
+            Made for a better everyday routine
+            <ArrowUpRight size={13} className="text-[#C8EB78]" />
+          </Link>
         </div>
       </div>
     </footer>

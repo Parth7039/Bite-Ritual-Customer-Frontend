@@ -1,49 +1,23 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Package, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Package, ShoppingBag } from "lucide-react";
 import axios from "axios";
-
+import { getMyOrders, type CustomerOrder } from "@/services/orderService";
 import {
-  getMyOrders,
-  CustomerOrder,
-} from "@/services/orderService";
-
-const formatCurrency = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(amount);
-
-const formatStatus = (status: string) =>
-  status.replace(/_/g, " ").replace(/\b\w/g, (char) =>
-    char.toUpperCase()
-  );
-
-const getStatusStyle = (status: string) => {
-  switch (status) {
-    case "delivered":
-    case "paid":
-      return "bg-green-100 text-green-800";
-
-    case "cancelled":
-    case "failed":
-    case "delivery_failed":
-    case "refunded":
-      return "bg-red-100 text-red-700";
-
-    case "shipped":
-    case "out_for_delivery":
-      return "bg-blue-100 text-blue-700";
-
-    default:
-      return "bg-amber-100 text-amber-800";
-  }
-};
+  formatDateIN,
+  formatINR,
+  formatStatusLabel,
+  isImageSource,
+} from "@/lib/utils";
+import { StatusBadge } from "@/components/ui/Badge";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { OrderListSkeleton } from "@/components/ui/Skeleton";
+import { StatusAlert } from "@/components/ui/StatusAlert";
+import { StaggerGroup, StaggerItem } from "@/components/motion/MotionPrimitives";
 
 export default function OrderHistory() {
   const router = useRouter();
@@ -76,172 +50,164 @@ export default function OrderHistory() {
   }, [router]);
 
   return (
-    <main className="min-h-screen bg-[#F7F4EC] px-5 py-12">
-      <div className="mx-auto max-w-5xl">
+    <section className="min-h-screen bg-[#F7F4EC]">
+      {/* Dark Architectural Header */}
+      <div className="border-b border-[#252B26] bg-[#141815] py-12 text-[#F7F4EC] dark-grid-bg sm:py-16">
+        <div className="container max-w-5xl">
+          <Link
+            href="/account"
+            className="mb-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#C8EB78] transition hover:opacity-80"
+          >
+            <ArrowLeft size={14} />
+            Back to Account
+          </Link>
 
-        <Link
-          href="/account"
-          className="mb-8 inline-flex items-center gap-2 text-sm text-[#164E41] hover:underline"
-        >
-          <ArrowLeft size={16} />
-          Back to Account
-        </Link>
-
-        <div className="mb-10">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#164E41]">
+          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-white/65">
             Your Account
           </p>
 
-          <h1 className="text-3xl font-semibold text-[#292D29] md:text-4xl">
-            Order History
+          <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.03em] text-[#F7F4EC] sm:text-5xl">
+            Order{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              History.
+            </span>
           </h1>
 
-          <p className="mt-3 text-sm text-gray-600">
+          <p className="mt-2 text-sm text-white/70">
             View your purchases and keep track of your orders.
           </p>
         </div>
+      </div>
 
-        {loading && (
-          <div className="py-20 text-center">
-            <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-[#164E41] border-t-transparent" />
-            <p className="text-sm text-gray-500">
-              Loading your orders...
-            </p>
-          </div>
-        )}
+      <div className="container max-w-5xl py-10 sm:py-14">
+        {loading && <OrderListSkeleton />}
 
         {!loading && error && (
-          <div className="rounded-xl border border-red-200 bg-white p-8 text-center">
-            <p className="text-red-600">{error}</p>
+          <div className="rounded-2xl border border-[#DCD8CC] bg-white p-8 text-center">
+            <StatusAlert variant="error" className="mx-auto max-w-md text-left">
+              {error}
+            </StatusAlert>
 
-            <button
+            <Button
+              variant="charcoal"
               onClick={() => window.location.reload()}
-              className="mt-4 text-sm font-semibold text-[#164E41] underline"
+              className="mt-6"
             >
               Try again
-            </button>
+            </Button>
           </div>
         )}
 
         {!loading && !error && orders.length === 0 && (
-          <div className="rounded-2xl border border-[#E5E1D7] bg-white px-6 py-16 text-center">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#D9E5D5]">
-              <ShoppingBag size={28} className="text-[#164E41]" />
-            </div>
-
-            <h2 className="text-xl font-semibold text-[#292D29]">
-              No orders yet
-            </h2>
-
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-500">
-              Your orders will appear here once you complete your first purchase.
-            </p>
-
-            <Link
-              href="/shop"
-              className="mt-7 inline-flex rounded-full bg-[#164E41] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#103B32]"
-            >
-              Explore Products
-            </Link>
-          </div>
+          <EmptyState
+            icon={<ShoppingBag size={28} />}
+            eyebrow="Order History"
+            title="No orders yet"
+            description="Your orders will appear here once you complete your first purchase."
+            action={
+              <LinkButton href="/shop" variant="charcoal" size="lg">
+                Explore Products
+                <ArrowRight size={16} />
+              </LinkButton>
+            }
+          />
         )}
 
         {!loading && !error && orders.length > 0 && (
-          <div className="space-y-5">
+          <StaggerGroup className="space-y-5">
             {orders.map((order) => (
-              <Link
-                key={order._id}
-                 href={`/account/orders/${order._id}`}
-                  className="block rounded-2xl border border-[#E5E1D7] bg-white p-6 transition hover:border-[#164E41] hover:shadow-md"
-                    >
-                <div className="flex flex-col justify-between gap-5 border-b border-gray-100 pb-5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-xs text-gray-500">
-                      Order number
-                    </p>
+              <StaggerItem key={order._id}>
+                <Link
+                  href={`/account/orders/${order._id}`}
+                  className="group block rounded-2xl border border-[#DCD8CC] bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#164E41] hover:shadow-[0_20px_44px_-26px_rgba(22,78,65,0.3)]"
+                >
+                  <div className="flex flex-col justify-between gap-4 border-b border-[#ECE8DC] pb-5 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#5D635B]">
+                        Order number
+                      </p>
 
-                    <h2 className="mt-1 font-semibold text-[#292D29]">
-                      {order.orderNumber}
-                    </h2>
+                      <h2 className="font-display mt-1 text-2xl font-bold text-[#171B18]">
+                        {order.orderNumber}
+                      </h2>
 
-                    <p className="mt-2 text-xs text-gray-500">
-                      Placed on{" "}
-                      {new Date(order.createdAt).toLocaleDateString(
-                        "en-IN",
-                        {
-                          day: "numeric",
-                          month: "long",
-                          year: "numeric",
-                        }
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(order.orderStatus)}`}
-                    >
-                      {formatStatus(order.orderStatus)}
-                    </span>
-
-                    <span
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium ${getStatusStyle(order.paymentStatus)}`}
-                    >
-                      Payment: {formatStatus(order.paymentStatus)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-4 py-5">
-                  {order.items.map((item, index) => (
-                    <div
-                      key={`${item.productId}-${index}`}
-                      className="flex items-center justify-between gap-4"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#F7F4EC]">
-                          <Package size={20} className="text-[#164E41]" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[#292D29]">
-                            {item.name}
-                          </p>
-
-                          <p className="mt-1 text-xs text-gray-500">
-                            Quantity: {item.quantity}
-                          </p>
-                        </div>
-                      </div>
-
-                      <p className="shrink-0 text-sm font-medium text-[#292D29]">
-                        {formatCurrency(item.totalPrice)}
+                      <p className="mt-1.5 text-xs text-[#5D635B]">
+                        Placed on {formatDateIN(order.createdAt)}
                       </p>
                     </div>
-                  ))}
-                </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-5">
-                  <div>
-                    <p className="text-xs text-gray-500">
-                      Total amount
-                    </p>
-
-                    <p className="mt-1 text-lg font-semibold text-[#164E41]">
-                      {formatCurrency(order.totalAmount)}
-                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <StatusBadge status={order.orderStatus} />
+                      <StatusBadge
+                        status={order.paymentStatus}
+                        prefix="Payment"
+                      />
+                    </div>
                   </div>
 
-                  <p className="text-xs text-gray-500">
-                    Payment method: {formatStatus(order.paymentMethod)}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+                  <div className="space-y-4 py-5">
+                    {order.items.map((item, index) => (
+                      <div
+                        key={`${item.productId}-${index}`}
+                        className="flex items-center justify-between gap-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E2D8] bg-[#EFECE2]">
+                            {isImageSource(item.image) ? (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="h-full w-full object-contain p-1"
+                              />
+                            ) : (
+                              <Package size={19} className="text-[#164E41]" />
+                            )}
+                          </div>
 
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-[#171B18]">
+                              {item.name}
+                            </p>
+                            <p className="mt-0.5 text-xs text-[#5D635B]">
+                              Quantity: {item.quantity}
+                            </p>
+                          </div>
+                        </div>
+
+                        <p className="shrink-0 text-sm font-bold text-[#171B18] tabular-nums">
+                          {formatINR(item.totalPrice, 2)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE8DC] pt-5">
+                    <div>
+                      <p className="text-xs text-[#5D635B]">Total amount</p>
+                      <p className="font-display mt-0.5 text-xl font-bold text-[#164E41] tabular-nums">
+                        {formatINR(order.totalAmount, 2)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <p className="text-xs font-medium text-[#5D635B]">
+                        {formatStatusLabel(order.paymentMethod)}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141815] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#C8EB78]">
+                        Track Order
+                        <ArrowRight
+                          size={13}
+                          className="transition-transform group-hover:translate-x-1"
+                        />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        )}
       </div>
-    </main>
+    </section>
   );
 }

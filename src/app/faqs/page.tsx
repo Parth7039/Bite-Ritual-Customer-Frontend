@@ -1,9 +1,19 @@
+import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
+import { EditorialHero } from "@/components/ui/EditorialHero";
+import { LinkButton } from "@/components/ui/Button";
+import { FaqAccordion, type FaqSection } from "@/components/faqs/FaqAccordion";
+import { FadeIn } from "@/components/motion/MotionPrimitives";
 
-import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+export const metadata: Metadata = {
+  title: "FAQs",
+  description:
+    "Frequently asked questions about Bite Ritual products, orders, shipping, and accounts.",
+};
 
-const faqSections = [
+const faqSections: FaqSection[] = [
   {
+    id: "products-ingredients",
     title: "Products & Ingredients",
     questions: [
       {
@@ -26,7 +36,7 @@ const faqSections = [
           "We are preparing detailed ingredient and material information for each product. Please refer to the final product packaging and verified product information for the complete details.",
         link: {
           label: "View ingredient information",
-          href: "/ingredients",
+          href: "/ingredrients",
         },
       },
       {
@@ -37,6 +47,7 @@ const faqSections = [
     ],
   },
   {
+    id: "using-caring",
     title: "Using & Caring for Products",
     questions: [
       {
@@ -66,6 +77,7 @@ const faqSections = [
     ],
   },
   {
+    id: "orders-payments",
     title: "Orders & Payments",
     questions: [
       {
@@ -100,6 +112,7 @@ const faqSections = [
     ],
   },
   {
+    id: "shipping-returns",
     title: "Shipping, Returns & Refunds",
     questions: [
       {
@@ -129,6 +142,7 @@ const faqSections = [
     ],
   },
   {
+    id: "account-support",
     title: "Account & Support",
     questions: [
       {
@@ -156,101 +170,55 @@ const faqSections = [
 
 export default function FAQsPage() {
   return (
-    <main className="bg-[#F7F4EC] text-[#292D29]">
-      {/* Hero */}
-      <section className="px-6 py-20 text-center md:py-28">
-        <div className="mx-auto max-w-4xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#164E41]">
-            Help Centre
-          </p>
-
-          <h1 className="text-4xl font-medium tracking-tight md:text-6xl">
-            Frequently asked
-            <span className="text-[#164E41]"> questions.</span>
-          </h1>
-
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-[#777D75] md:text-lg">
-            Everything you need to know about our products, your orders
-            and building a simple oral-care routine.
-          </p>
-        </div>
-      </section>
+    <div className="bg-[#F7F4EC] text-[#171B18]">
+      <EditorialHero
+        theme="charcoal"
+        eyebrow="Help Centre"
+        indexLabel="FAQ"
+        title={
+          <>
+            Frequently asked{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              questions.
+            </span>
+          </>
+        }
+        description="Everything you need to know about our products, your orders and building a simple oral-care routine."
+      />
 
       {/* FAQ content */}
-      <section className="bg-white px-6 py-16 md:py-24">
-        <div className="mx-auto max-w-4xl">
-          {faqSections.map((section, sectionIndex) => (
-            <div
-              key={section.title}
-              className={sectionIndex === 0 ? "" : "mt-16"}
-            >
-              <div className="mb-7 flex items-center gap-4">
-                <div className="h-8 w-1 rounded-full bg-[#164E41]" />
-
-                <h2 className="text-2xl font-medium tracking-tight">
-                  {section.title}
-                </h2>
-              </div>
-
-              <div className="divide-y divide-[#E8E9E2] border-y border-[#E8E9E2]">
-                {section.questions.map((faq) => (
-                  <details key={faq.question} className="group py-6">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-5">
-                      <span className="text-base font-medium leading-7 transition group-hover:text-[#164E41]">
-                        {faq.question}
-                      </span>
-
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F7F4EC] text-[#164E41] transition group-open:rotate-45">
-                        <Plus size={19} />
-                      </span>
-                    </summary>
-
-                    <div className="max-w-3xl pr-10 pt-5 text-sm leading-7 text-[#777D75]">
-                      <p>{faq.answer}</p>
-
-                      {faq.link && (
-                        <Link
-                          href={faq.link.href}
-                          className="mt-3 inline-flex items-center gap-2 font-medium text-[#164E41] hover:underline"
-                        >
-                          {faq.link.label}
-                          <ArrowRight size={15} />
-                        </Link>
-                      )}
-                    </div>
-                  </details>
-                ))}
-              </div>
-            </div>
-          ))}
+      <section className="bg-white px-4 py-16 sm:px-6 md:py-24">
+        <div className="container">
+          <FaqAccordion sections={faqSections} />
         </div>
       </section>
 
       {/* Contact CTA */}
-      <section className="px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-4xl rounded-[2rem] bg-[#164E41] px-7 py-14 text-center text-white md:px-14 md:py-20">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#D9E5D5]">
-            Still Have Questions?
-          </p>
+      <section className="px-4 py-16 sm:px-6 md:py-24">
+        <FadeIn>
+          <div className="container mx-auto max-w-4xl rounded-2xl border border-[#0E332A] bg-[#164E41] px-6 py-14 text-center text-white dark-grid-bg sm:px-14 md:py-20">
+            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#C8EB78]">
+              Still Have Questions?
+            </p>
 
-          <h2 className="text-3xl font-medium tracking-tight md:text-4xl">
-            We're here to help.
-          </h2>
+            <h2 className="font-display mt-3 text-3xl font-bold tracking-tight md:text-5xl">
+              We&apos;re here to help.
+            </h2>
 
-          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/75">
-            Can't find the answer you're looking for? Visit our contact
-            page and get in touch with our team.
-          </p>
+            <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/80">
+              Can&apos;t find the answer you&apos;re looking for? Visit our
+              contact page and get in touch with our team.
+            </p>
 
-          <Link
-            href="/contact"
-            className="mt-8 inline-flex items-center gap-3 rounded-full bg-[#F7F4EC] px-7 py-4 text-sm font-medium !text-black transition hover:bg-white"
-          >
-            Contact Us
-            <ArrowRight size={17} />
-          </Link>
-        </div>
+            <div className="mt-8">
+              <LinkButton href="/contact" variant="lime" size="lg">
+                Contact Us
+                <ArrowRight size={16} />
+              </LinkButton>
+            </div>
+          </div>
+        </FadeIn>
       </section>
-    </main>
+    </div>
   );
 }

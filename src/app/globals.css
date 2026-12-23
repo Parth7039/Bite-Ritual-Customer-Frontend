@@ -1,72 +1,104 @@
-
 @import "tailwindcss";
 
-/* =================================
-   BRAND DESIGN TOKENS
-================================= */
+@theme inline {
+  --font-display: var(--font-syne), var(--font-cormorant), sans-serif;
+  --font-serif-editorial: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-forest: #164e41;
+  --color-forest-deep: #0e332a;
+  --color-charcoal: #141815;
+  --color-lime: #c8eb78;
+  --color-sage: #d9e5d5;
+  --color-sage-soft: #e9eee5;
+  --color-gold: #d8a84e;
+  --color-ivory: #f7f4ec;
+  --color-ivory-card: #fcfaf4;
+  --color-ink: #171b18;
+  --color-muted: #5d635b;
+  --color-hairline: #dcd8cc;
+}
 
 :root {
   --color-primary: #164e41;
-  --color-primary-dark: #103b32;
+  --color-primary-dark: #0e332a;
+  --color-charcoal: #141815;
+  --color-lime: #c8eb78;
   --color-secondary: #d9e5d5;
+  --color-secondary-soft: #e9eee5;
   --color-accent: #d8a84e;
 
   --color-background: #f7f4ec;
   --color-surface: #ffffff;
-  --color-text: #292d29;
-  --color-muted: #777d75;
-  --color-border: #e7e5dc;
+  --color-surface-ivory: #fcfaf4;
+  --color-text: #171b18;
+  --color-muted: #5d635b;
+  --color-border: #dcd8cc;
 
-  --font-body: Arial, Helvetica, sans-serif;
+  --font-body: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-syne), var(--font-cormorant), sans-serif;
+  --font-editorial: var(--font-cormorant), Georgia, serif;
 
-  --container-width: 1320px;
+  --container-width: 1380px;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  scroll-behavior: smooth;
-}
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
 
-body {
-  margin: 0;
-  background: var(--color-background);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-}
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-button {
-  cursor: pointer;
+  button {
+    cursor: pointer;
+  }
 }
 
 ::selection {
-  background: var(--color-secondary);
-  color: var(--color-primary-dark);
+  background: var(--color-lime);
+  color: var(--color-charcoal);
 }
 
-/* =================================
-   REUSABLE UTILITIES
-================================= */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
 
 .container {
   width: min(100% - 48px, var(--container-width));
@@ -74,60 +106,71 @@ button {
 }
 
 .section-padding {
-  padding-block: 88px;
+  padding-block: 96px;
 }
 
 .section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
 }
 
 .section-heading {
-  font-size: clamp(32px, 4vw, 52px);
-  line-height: 1.12;
-  font-weight: 500;
-  letter-spacing: -0.045em;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.8vw, 52px);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+  overflow-wrap: break-word;
 }
 
-.primary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 15px 26px;
-  background: var(--color-primary);
-  color: white;
-  border: 1px solid var(--color-primary);
-  border-radius: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  transition: background 0.25s ease, transform 0.25s ease;
+.editorial-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(22, 78, 65, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 78, 65, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-.primary-button:hover {
-  background: var(--color-primary-dark);
-  transform: translateY(-2px);
+.dark-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(200, 235, 120, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 235, 120, 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
 }
 
-.secondary-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 15px 26px;
-  border: 1px solid var(--color-primary);
-  border-radius: 4px;
-  color: var(--color-primary);
-  font-size: 13px;
-  font-weight: 600;
-  transition: all 0.25s ease;
+.hero-mesh-bg {
+  background-color: #141815;
+  background-image:
+    radial-gradient(circle at 78% 24%, rgba(22, 78, 65, 0.72) 0%, transparent 52%),
+    radial-gradient(circle at 18% 82%, rgba(200, 235, 120, 0.14) 0%, transparent 44%),
+    linear-gradient(to right, rgba(200, 235, 120, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 235, 120, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
-.secondary-button:hover {
-  background: var(--color-primary);
-  color: white;
+.forest-mesh-bg {
+  background-color: #164e41;
+  background-image:
+    radial-gradient(circle at 82% 20%, rgba(200, 235, 120, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 12% 88%, rgba(14, 51, 42, 0.95) 0%, transparent 55%),
+    linear-gradient(to right, rgba(200, 235, 120, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 235, 120, 0.06) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (max-width: 768px) {
@@ -136,6 +179,20 @@ button {
   }
 
   .section-padding {
-    padding-block: 60px;
+    padding-block: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

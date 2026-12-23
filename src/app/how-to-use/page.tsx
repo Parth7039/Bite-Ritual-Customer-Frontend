@@ -1,14 +1,26 @@
-
-import Link from "next/link";
+import type { Metadata } from "next";
 import {
   ArrowRight,
-  Droplets,
-  Sparkles,
   Brush,
   CheckCircle2,
   Clock,
+  Droplets,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
+import { EditorialHero } from "@/components/ui/EditorialHero";
+import { LinkButton } from "@/components/ui/Button";
+import {
+  FadeIn,
+  StaggerGroup,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
+
+export const metadata: Metadata = {
+  title: "How to Use",
+  description:
+    "Four simple steps to incorporate Bite Ritual oral-care essentials into your daily routine.",
+};
 
 const routineSteps = [
   {
@@ -68,160 +80,197 @@ const productGuides = [
 
 export default function HowToUsePage() {
   return (
-    <main className="bg-[#F7F4EC] text-[#292D29]">
-      {/* Hero */}
-      <section className="px-6 py-20 md:py-28">
-        <div className="mx-auto max-w-5xl text-center">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#164E41]">
-            Your Daily Routine
-          </p>
-
-          <h1 className="mx-auto max-w-4xl text-4xl font-medium leading-tight tracking-tight md:text-6xl">
-            Better habits begin with
-            <span className="text-[#164E41]"> simple steps.</span>
-          </h1>
-
-          <p className="mx-auto mt-7 max-w-2xl text-base leading-8 text-[#777D75] md:text-lg">
-            A thoughtful oral-care routine does not need to be complicated.
-            Learn how to incorporate your everyday essentials into a
-            consistent routine.
-          </p>
-
-          <div className="mt-9 flex justify-center">
-            <Link
-              href="/shop"
-              className="inline-flex items-center gap-3 rounded-full bg-[#164E41] px-7 py-4 text-sm font-medium !text-white transition hover:bg-[#103D33]"
-            >
-              Explore Products
-              <ArrowRight size={17} />
-            </Link>
-          </div>
-        </div>
-      </section>
+    <div className="bg-[#F7F4EC] text-[#171B18]">
+      <EditorialHero
+        theme="charcoal"
+        eyebrow="Your Daily Routine"
+        indexLabel="USE"
+        title={
+          <>
+            Better habits begin with{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              simple steps.
+            </span>
+          </>
+        }
+        description="A thoughtful oral-care routine does not need to be complicated. Learn how to incorporate your everyday essentials into a consistent routine."
+        actions={
+          <LinkButton href="/shop" variant="lime" size="lg">
+            Explore Products
+            <ArrowRight size={16} />
+          </LinkButton>
+        }
+      />
 
       {/* Routine */}
-      <section className="bg-white px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-14 max-w-2xl">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#164E41]">
+      <section className="border-b border-[#DCD8CC] bg-white px-4 py-20 sm:px-6 md:py-24">
+        <div className="container mx-auto max-w-6xl">
+          <FadeIn className="mb-14 max-w-2xl">
+            <p className="section-label">
+              <span className="h-2 w-2 rounded-full bg-[#164E41]" />
               The Everyday Essentials
             </p>
 
-            <h2 className="text-3xl font-medium tracking-tight md:text-4xl">
-              Four simple steps to build your routine.
+            <h2 className="section-heading mt-3">
+              Four simple steps to{" "}
+              <span className="font-editorial italic font-normal text-[#164E41]">
+                build your routine.
+              </span>
             </h2>
 
-            <p className="mt-5 leading-7 text-[#777D75]">
-              Use this as a general routine guide. Always follow the
-              directions supplied with each product.
+            <p className="mt-4 text-sm leading-7 text-[#5D635B] sm:text-base">
+              Use this as a general routine guide. Always follow the directions
+              supplied with each product.
             </p>
-          </div>
+          </FadeIn>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            {routineSteps.map((step) => {
+          <StaggerGroup className="grid gap-6 md:grid-cols-2">
+            {routineSteps.map((step, idx) => {
               const Icon = step.icon;
+              const isDark = idx === 0 || idx === 3;
 
               return (
-                <div
-                  key={step.number}
-                  className="rounded-3xl border border-[#E8E9E2] bg-[#F7F4EC] p-8 transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="mb-7 flex items-center justify-between">
-                    <span className="text-sm font-medium tracking-widest text-[#164E41]">
-                      STEP {step.number}
-                    </span>
+                <StaggerItem key={step.number}>
+                  <article
+                    className={
+                      isDark
+                        ? "flex h-full flex-col justify-between rounded-2xl border border-[#141815] bg-[#141815] p-8 text-[#F7F4EC] transition-transform duration-300 hover:-translate-y-1.5"
+                        : "flex h-full flex-col justify-between rounded-2xl border border-[#DCD8CC] bg-[#F7F4EC] p-8 text-[#171B18] transition-transform duration-300 hover:-translate-y-1.5"
+                    }
+                  >
+                    <div>
+                      <div className="mb-7 flex items-center justify-between">
+                        <span
+                          className={
+                            isDark
+                              ? "font-display text-3xl font-bold text-[#C8EB78]"
+                              : "font-display text-3xl font-bold text-[#164E41]"
+                          }
+                        >
+                          STEP {step.number}
+                        </span>
 
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                      <Icon size={22} />
+                        <div
+                          className={
+                            isDark
+                              ? "flex h-12 w-12 items-center justify-center rounded-xl bg-[#C8EB78] text-[#141815]"
+                              : "flex h-12 w-12 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]"
+                          }
+                        >
+                          <Icon size={21} />
+                        </div>
+                      </div>
+
+                      <h3 className="font-display text-2xl font-bold tracking-tight">
+                        {step.title}
+                      </h3>
+
+                      <p
+                        className={
+                          isDark
+                            ? "mt-3 text-sm leading-7 text-white/75"
+                            : "mt-3 text-sm leading-7 text-[#5D635B]"
+                        }
+                      >
+                        {step.description}
+                      </p>
                     </div>
-                  </div>
 
-                  <h3 className="text-xl font-medium">{step.title}</h3>
-
-                  <p className="mt-4 text-sm leading-7 text-[#777D75]">
-                    {step.description}
-                  </p>
-
-                  <p className="mt-5 border-t border-[#E0E2D9] pt-4 text-xs leading-6 text-[#777D75]">
-                    {step.note}
-                  </p>
-                </div>
+                    <p
+                      className={
+                        isDark
+                          ? "mt-6 rounded-xl border-l-4 border-[#C8EB78] bg-[#1D231E] px-4 py-3 text-xs leading-6 text-white/75"
+                          : "mt-6 rounded-xl border-l-4 border-[#164E41] bg-white px-4 py-3 text-xs leading-6 text-[#5D635B]"
+                      }
+                    >
+                      {step.note}
+                    </p>
+                  </article>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         </div>
       </section>
 
       {/* Product guides */}
-      <section className="px-6 py-20 md:py-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-12 text-center">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#164E41]">
+      <section className="px-4 py-20 sm:px-6 md:py-24">
+        <div className="container mx-auto max-w-6xl">
+          <FadeIn className="mb-12 text-center">
+            <p className="section-label justify-center">
+              <span className="h-2 w-2 rounded-full bg-[#164E41]" />
               Know Your Essentials
             </p>
 
-            <h2 className="text-3xl font-medium tracking-tight md:text-4xl">
-              A little care goes a long way.
+            <h2 className="section-heading mt-3">
+              A little care{" "}
+              <span className="font-editorial italic font-normal text-[#164E41]">
+                goes a long way.
+              </span>
             </h2>
-          </div>
+          </FadeIn>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <StaggerGroup className="grid gap-6 md:grid-cols-3">
             {productGuides.map((product) => (
-              <div
-                key={product.title}
-                className="rounded-3xl border border-[#E2E4DC] bg-white p-8"
-              >
-                <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                  <ShieldCheck size={21} />
-                </div>
+              <StaggerItem key={product.title}>
+                <article className="flex h-full flex-col justify-between rounded-2xl border border-[#DCD8CC] bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:border-[#164E41]">
+                  <div>
+                    <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                      <ShieldCheck size={20} />
+                    </div>
 
-                <h3 className="text-xl font-medium">{product.title}</h3>
+                    <h3 className="font-display text-2xl font-bold text-[#171B18]">
+                      {product.title}
+                    </h3>
 
-                <p className="mt-4 text-sm leading-7 text-[#777D75]">
-                  {product.description}
-                </p>
+                    <p className="mt-3 text-sm leading-7 text-[#5D635B]">
+                      {product.description}
+                    </p>
+                  </div>
 
-                <p className="mt-6 text-xs font-medium text-[#164E41]">
-                  {product.label}
-                </p>
-              </div>
+                  <p className="mt-6 border-t border-[#ECE8DC] pt-4 text-xs font-bold uppercase tracking-[0.12em] text-[#164E41]">
+                    {product.label}
+                  </p>
+                </article>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         </div>
       </section>
 
       {/* Routine reminder */}
-      <section className="bg-[#164E41] px-6 py-20 text-white md:py-24">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
-            <Clock size={26} />
+      <section className="bg-[#164E41] px-4 py-20 text-white dark-grid-bg sm:px-6 md:py-24">
+        <FadeIn className="container mx-auto max-w-4xl text-center">
+          <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#C8EB78]/30 bg-[#C8EB78]/15 text-[#C8EB78]">
+            <Clock size={24} />
           </div>
 
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-[#D9E5D5]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#C8EB78]">
             A Gentle Reminder
           </p>
 
-          <h2 className="text-3xl font-medium leading-tight md:text-5xl">
+          <h2 className="font-display mt-3 text-4xl font-bold leading-tight md:text-6xl">
             Small changes.
             <br />
-            Better routines.
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              Better routines.
+            </span>
           </h2>
 
-          <p className="mx-auto mt-6 max-w-xl text-sm leading-7 text-white/75 md:text-base">
+          <p className="mx-auto mt-6 max-w-xl text-sm leading-7 text-white/80 md:text-base">
             Your oral-care routine should work for you. Follow product
             directions, use your tools correctly and consult a dental
             professional if you have questions about your oral health.
           </p>
 
-          <Link
-            href="/shop"
-            className="mt-9 inline-flex items-center gap-3 rounded-full bg-[#F7F4EC] px-7 py-4 text-sm font-medium !text-black transition hover:bg-white"
-          >
-            Find Your Essentials
-            <ArrowRight size={17} />
-          </Link>
-        </div>
+          <div className="mt-9">
+            <LinkButton href="/shop" variant="lime" size="lg">
+              Find Your Essentials
+              <ArrowRight size={16} />
+            </LinkButton>
+          </div>
+        </FadeIn>
       </section>
-    </main>
+    </div>
   );
 }

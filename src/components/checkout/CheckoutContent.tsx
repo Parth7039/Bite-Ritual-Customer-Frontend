@@ -1,31 +1,36 @@
-
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { getProducts, type Product } from "@/services/productService";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import {
-  MapPin,
-  Plus,
-  Check,
   ArrowLeft,
-  ShieldCheck,
-  Package,
+  Check,
   LoaderCircle,
+  MapPin,
+  Package,
+  Plus,
+  ShieldCheck,
   ShoppingBag,
+  Sparkles,
 } from "lucide-react";
-
+import { getProducts, type Product } from "@/services/productService";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import {
-  getAccount,
   addAddress,
-  type CustomerAddress,
+  getAccount,
   type AddressPayload,
+  type CustomerAddress,
 } from "@/services/accountService";
 import { createOrder } from "@/services/orderService";
+import { cn, formatINR, isImageSource } from "@/lib/utils";
+import { AddressCard } from "@/components/ui/AddressCard";
+import { AddressFormFields } from "@/components/ui/AddressFormFields";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { StatusAlert } from "@/components/ui/StatusAlert";
+import { MagneticPull } from "@/components/motion/MotionPrimitives";
 
 const emptyAddress: AddressPayload = {
   fullName: "",
@@ -38,16 +43,6 @@ const emptyAddress: AddressPayload = {
   country: "India",
   isDefault: false,
 };
-
-const fieldClass =
-  "mt-2 w-full rounded-xl border border-[#e7e5dc] bg-white px-4 py-3 text-sm text-[#292d29] outline-none transition focus:border-[#164e41]";
-
-const formatPrice = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(amount);
 
 export default function CheckoutContent() {
   const router = useRouter();
@@ -74,51 +69,51 @@ export default function CheckoutContent() {
   const [success, setSuccess] = useState("");
 
   const [paymentMethod] = useState<"cod">("cod");
-  const [liveProducts, setLiveProducts] = useState<
-  Record<string, Product>
->({});
+  const [liveProducts, setLiveProducts] = useState<Record<string, Product>>({});
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [productError, setProductError] = useState("");
 
-    const [loadingProducts, setLoadingProducts] = useState(true);
-    const [productError, setProductError] = useState("");
+  const effectiveLoadingProducts = items.length > 0 && loadingProducts;
+  const effectiveProductError = items.length > 0 ? productError : "";
 
   const checkoutItems = useMemo(
-  () =>
-    items.map((item) => ({
-      ...item,
-      product: liveProducts[item.productId],
-    })),
-  [items, liveProducts]
-);
+    () =>
+      items.map((item) => ({
+        ...item,
+        product: liveProducts[item.productId],
+      })),
+    [items, liveProducts]
+  );
 
-const productValidationError = useMemo(() => {
-  if (loadingProducts || productError) return "";
+  const productValidationError = useMemo(() => {
+    if (effectiveLoadingProducts || effectiveProductError) return "";
 
-  for (const item of checkoutItems) {
-    if (!item.product) {
-      return `${item.name} is no longer available. Please remove it from your cart.`;
+    for (const item of checkoutItems) {
+      if (!item.product) {
+        return `${item.name} is no longer available. Please remove it from your cart.`;
+      }
+
+      if (item.product.stock < item.quantity) {
+        return `${item.product.name} has only ${item.product.stock} units available. Please update the quantity in your cart.`;
+      }
+
+      if (item.quantity < 1 || item.quantity > 10) {
+        return `Invalid quantity for ${item.product.name}. Please update your cart.`;
+      }
     }
 
-    if (item.product.stock < item.quantity) {
-      return `${item.product.name} has only ${item.product.stock} units available. Please update the quantity in your cart.`;
-    }
+    return "";
+  }, [checkoutItems, effectiveLoadingProducts, effectiveProductError]);
 
-    if (item.quantity < 1 || item.quantity > 10) {
-      return `Invalid quantity for ${item.product.name}. Please update your cart.`;
-    }
-  }
-
-  return "";
-}, [checkoutItems, loadingProducts, productError]);
-
-const subtotal = useMemo(
-  () =>
-    checkoutItems.reduce(
-      (total, item) =>
-        total + (item.product ? item.product.price * item.quantity : 0),
-      0
-    ),
-  [checkoutItems]
-);
+  const subtotal = useMemo(
+    () =>
+      checkoutItems.reduce(
+        (total, item) =>
+          total + (item.product ? item.product.price * item.quantity : 0),
+        0
+      ),
+    [checkoutItems]
+  );
 
   // Temporary shipping configuration. The backend also calculates
   // shipping independently, so these values must be kept consistent.
@@ -140,7 +135,6 @@ const subtotal = useMemo(
         if (!active) return;
 
         const savedAddresses = response.user?.addresses || [];
-
         setAddresses(savedAddresses);
 
         const defaultAddress = savedAddresses.find(
@@ -166,52 +160,44 @@ const subtotal = useMemo(
   }, [authUser, authLoading, router]);
 
   useEffect(() => {
-  if (!hasHydrated) return;
+    if (!hasHydrated || items.length === 0) return;
 
-  if (items.length === 0) {
-    setLiveProducts({});
-    setLoadingProducts(false);
-    setProductError("");
-    return;
-  }
+    let active = true;
 
-  let active = true;
+    const loadProducts = async () => {
+      setLoadingProducts(true);
+      setProductError("");
 
-  const loadProducts = async () => {
-    setLoadingProducts(true);
-    setProductError("");
+      try {
+        const products = await getProducts();
 
-    try {
-      const products = await getProducts();
+        if (!active) return;
 
-      if (!active) return;
+        const productMap: Record<string, Product> = {};
+        products.forEach((product) => {
+          productMap[product._id] = product;
+        });
 
-      const productMap: Record<string, Product> = {};
-
-      products.forEach((product) => {
-        productMap[product._id] = product;
-      });
-
-      setLiveProducts(productMap);
-    } catch {
-      if (active) {
-        setProductError(
-          "Unable to verify current product prices and stock. Please refresh and try again."
-        );
+        setLiveProducts(productMap);
+      } catch {
+        if (active) {
+          setProductError(
+            "Unable to verify current product prices and stock. Please refresh and try again."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoadingProducts(false);
+        }
       }
-    } finally {
-      if (active) {
-        setLoadingProducts(false);
-      }
-    }
-  };
+    };
 
-  loadProducts();
+    loadProducts();
 
-  return () => {
-    active = false;
-  };
-}, [hasHydrated, items]);
+    return () => {
+      active = false;
+    };
+  }, [hasHydrated, items]);
 
   const handleAddressSave = async (
     event: React.FormEvent<HTMLFormElement>
@@ -224,12 +210,9 @@ const subtotal = useMemo(
 
     try {
       const response = await addAddress(addressForm);
-
       const updatedAddresses = response.addresses || [];
-
       setAddresses(updatedAddresses);
 
-      // Select the newly added address.
       const newAddress = updatedAddresses.find(
         (address) =>
           address.fullName === addressForm.fullName &&
@@ -264,20 +247,21 @@ const subtotal = useMemo(
   };
 
   const handlePlaceOrder = async () => {
-    if (loadingProducts) {
-  setError("Please wait while we verify product prices and stock.");
-  return;
+    if (effectiveLoadingProducts) {
+      setError("Please wait while we verify product prices and stock.");
+      return;
     }
 
-    if (productError) {
-  setError(productError);
-  return;
+    if (effectiveProductError) {
+      setError(effectiveProductError);
+      return;
     }
 
     if (productValidationError) {
-  setError(productValidationError);
-  return;
+      setError(productValidationError);
+      return;
     }
+
     if (!selectedAddressId) {
       setError("Please select a delivery address.");
       return;
@@ -303,7 +287,6 @@ const subtotal = useMemo(
       });
 
       clearCart();
-
       router.push(`/account/orders/${order._id}?placed=true`);
     } catch (err: unknown) {
       const message =
@@ -319,13 +302,13 @@ const subtotal = useMemo(
 
   if (!hasHydrated || authLoading || loadingAddresses) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#f7f4ec]">
+      <div className="flex min-h-[65vh] items-center justify-center bg-[#F7F4EC]">
         <div className="text-center">
           <LoaderCircle
-            className="mx-auto animate-spin text-[#164e41]"
+            className="mx-auto animate-spin text-[#164E41]"
             size={30}
           />
-          <p className="mt-4 text-sm text-[#777d75]">
+          <p className="mt-4 text-sm text-[#5D635B]">
             Preparing your checkout...
           </p>
         </div>
@@ -337,89 +320,99 @@ const subtotal = useMemo(
 
   if (items.length === 0) {
     return (
-      <section className="flex min-h-[65vh] items-center justify-center bg-[#f7f4ec] px-5 py-16">
-        <div className="max-w-md text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#d9e5d5] text-[#164e41]">
-            <ShoppingBag size={27} />
-          </div>
-
-          <h1 className="mt-6 text-3xl font-semibold text-[#292d29]">
-            Your cart is empty
-          </h1>
-
-          <p className="mt-3 text-sm leading-6 text-[#777d75]">
-            Add some products to your cart before proceeding to checkout.
-          </p>
-
-          <Link
-            href="/shop"
-            className="mt-7 inline-flex rounded-full bg-[#164e41] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#103b32]"
-          >
-            Explore products
-          </Link>
-        </div>
+      <section className="flex min-h-[65vh] items-center justify-center bg-[#F7F4EC] px-4 py-16">
+        <EmptyState
+          icon={<ShoppingBag size={28} />}
+          eyebrow="Checkout"
+          title="Your cart is empty"
+          description="Add some products to your cart before proceeding to checkout."
+          action={
+            <LinkButton href="/shop" variant="charcoal" size="lg">
+              Explore products
+            </LinkButton>
+          }
+        />
       </section>
     );
   }
 
+  const activeAlert =
+    error || effectiveProductError || productValidationError || success;
+  const isErrorAlert = !!(
+    error ||
+    effectiveProductError ||
+    productValidationError
+  );
+
   return (
-    <section className="min-h-screen bg-[#f7f4ec] px-5 py-12 sm:py-16">
-      <div className="mx-auto max-w-6xl">
+    <section className="min-h-screen bg-[#F7F4EC] py-12 sm:py-16">
+      <div className="container max-w-6xl">
         <Link
           href="/cart"
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#777d75] transition hover:text-[#164e41]"
+          className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-[#5D635B] transition hover:text-[#164E41]"
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={15} />
           Back to cart
         </Link>
 
-        <div className="mt-7">
-          <p className="section-label">ALMOST THERE</p>
+        <div className="mt-6 flex flex-col justify-between gap-6 border-b border-[#DCD8CC] pb-7 md:flex-row md:items-end">
+          <div>
+            <p className="section-label">
+              <span className="h-2 w-2 rounded-full bg-[#164E41]" />
+              Almost There
+            </p>
+            <h1 className="font-display mt-3 text-4xl font-bold tracking-[-0.03em] text-[#171B18] sm:text-5xl">
+              Checkout
+            </h1>
+            <p className="mt-2 text-sm text-[#5D635B]">
+              Confirm your delivery details and place your order.
+            </p>
+          </div>
 
-          <h1 className="mt-3 text-3xl font-semibold text-[#292d29] sm:text-4xl">
-            Checkout
-          </h1>
-
-          <p className="mt-2 text-sm text-[#777d75]">
-            Confirm your delivery details and place your order.
-          </p>
+          <ol className="flex flex-wrap items-center gap-2.5 text-xs font-bold uppercase tracking-[0.12em]">
+            <li className="inline-flex items-center gap-2 rounded-full bg-[#141815] px-4 py-2 text-[#C8EB78]">
+              <span>01</span> Delivery
+            </li>
+            <li className="inline-flex items-center gap-2 rounded-full border border-[#164E41] bg-[#D9E5D5] px-4 py-2 text-[#164E41]">
+              <span>02</span> Payment
+            </li>
+            <li className="inline-flex items-center gap-2 rounded-full border border-[#DCD8CC] bg-white px-4 py-2 text-[#5D635B]">
+              <span>03</span> Review
+            </li>
+          </ol>
         </div>
 
-        {(error || success || productError || productValidationError) && (
-          <div
-            role="alert"
-            className={`mt-7 rounded-xl p-4 text-sm ${
-              error || productError || productValidationError
-                ? "bg-red-50 text-red-700"
-                : "bg-[#e7f0e5] text-[#164e41]"
-            }`}
-          >
-            {error || productError || productValidationError || success}
+        {activeAlert && (
+          <div className="mt-7">
+            <StatusAlert variant={isErrorAlert ? "error" : "success"}>
+              {activeAlert}
+            </StatusAlert>
           </div>
         )}
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_390px]">
+        <div className="mt-9 grid gap-8 lg:grid-cols-[1fr_410px] lg:items-start">
           <div className="space-y-8">
             {/* Delivery address */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#d9e5d5] text-[#164e41]">
-                    <MapPin size={20} />
+            <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#ECE8DC] pb-5">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                    <MapPin size={19} />
                   </div>
 
                   <div>
-                    <h2 className="text-lg font-semibold text-[#292d29]">
+                    <h2 className="font-display text-2xl font-bold text-[#171B18]">
                       Delivery address
                     </h2>
-                    <p className="mt-1 text-xs text-[#777d75]">
+                    <p className="mt-0.5 text-xs text-[#5D635B]">
                       Where should we deliver your order?
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  size="sm"
+                  variant="charcoal"
                   onClick={() => {
                     setAddressForm({
                       ...emptyAddress,
@@ -429,88 +422,50 @@ const subtotal = useMemo(
                     setError("");
                     setSuccess("");
                   }}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#164e41] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#103b32]"
                 >
                   <Plus size={14} />
-                  Add new
-                </button>
+                  {showAddressForm ? "Close form" : "Add new"}
+                </Button>
               </div>
 
               {addresses.length === 0 && !showAddressForm && (
-                <div className="mt-7 rounded-2xl border border-dashed border-[#d9d8ce] px-5 py-8 text-center">
-                  <MapPin
-                    className="mx-auto text-[#777d75]"
-                    size={25}
-                  />
-                  <p className="mt-3 font-medium text-[#292d29]">
+                <div className="mt-7 rounded-2xl border border-dashed border-[#C7C2B4] bg-[#FCFAF4] px-5 py-10 text-center">
+                  <MapPin className="mx-auto text-[#5D635B]" size={24} />
+                  <p className="mt-3 font-semibold text-[#171B18]">
                     No delivery address found
                   </p>
-                  <p className="mt-1 text-sm text-[#777d75]">
+                  <p className="mt-1 text-sm text-[#5D635B]">
                     Add an address to continue.
                   </p>
                 </div>
               )}
 
-              <div className="mt-7 space-y-4">
+              <div className="mt-6 space-y-4">
                 {addresses.map((address) => {
-                  const selected =
-                    selectedAddressId === address._id;
+                  const selected = selectedAddressId === address._id;
 
                   return (
-                    <button
-                      type="button"
+                    <AddressCard
                       key={address._id}
-                      onClick={() => {
+                      address={address}
+                      selected={selected}
+                      onSelect={() => {
                         setSelectedAddressId(address._id);
                         setError("");
                       }}
-                      className={`w-full rounded-2xl border p-5 text-left transition ${
-                        selected
-                          ? "border-[#164e41] bg-[#f4f8f2]"
-                          : "border-[#e7e5dc] hover:border-[#b7c9b7]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold text-[#292d29]">
-                              {address.fullName}
-                            </p>
-
-                            {address.isDefault && (
-                              <span className="rounded-full bg-[#d9e5d5] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#164e41]">
-                                Default
-                              </span>
-                            )}
-                          </div>
-
-                          <p className="mt-3 text-sm leading-6 text-[#777d75]">
-                            {address.addressLine1}
-                            {address.addressLine2 &&
-                              `, ${address.addressLine2}`}
-                            <br />
-                            {address.city}, {address.state} -{" "}
-                            {address.postalCode}
-                            <br />
-                            {address.country}
-                          </p>
-
-                          <p className="mt-2 text-sm text-[#777d75]">
-                            Phone: {address.phone}
-                          </p>
-                        </div>
-
+                      rightIndicator={
                         <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                          className={cn(
+                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
                             selected
-                              ? "border-[#164e41] bg-[#164e41] text-white"
-                              : "border-[#c8c8bd]"
-                          }`}
+                              ? "border-[#164E41] bg-[#164E41] text-[#C8EB78]"
+                              : "border-[#C8C8BD] bg-white"
+                          )}
                         >
-                          {selected && <Check size={13} />}
+                          {selected && <Check size={12} />}
                         </span>
-                      </div>
-                    </button>
+                      }
+                    />
                   );
                 })}
               </div>
@@ -519,227 +474,203 @@ const subtotal = useMemo(
               {showAddressForm && (
                 <form
                   onSubmit={handleAddressSave}
-                  className="mt-7 border-t border-[#e7e5dc] pt-7"
+                  className="mt-7 border-t border-[#DCD8CC] pt-7"
                 >
-                  <h3 className="text-lg font-semibold text-[#292d29]">
+                  <h3 className="font-display text-2xl font-bold text-[#171B18]">
                     New delivery address
                   </h3>
 
-                  <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                    {(
-                      [
-                        ["fullName", "Full name"],
-                        ["phone", "Phone number"],
-                        ["addressLine1", "Address line 1"],
-                        ["addressLine2", "Address line 2 (optional)"],
-                        ["city", "City"],
-                        ["state", "State"],
-                        ["postalCode", "PIN code"],
-                        ["country", "Country"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <div key={key}>
-                        <label className="text-sm font-medium text-[#292d29]">
-                          {label}
-                        </label>
-
-                        <input
-                          className={fieldClass}
-                          value={addressForm[key] || ""}
-                          onChange={(event) =>
-                            setAddressForm({
-                              ...addressForm,
-                              [key]: event.target.value,
-                            })
-                          }
-                          required={key !== "addressLine2"}
-                          maxLength={
-                            key === "addressLine1" ? 150 : 80
-                          }
-                        />
-                      </div>
-                    ))}
+                  <div className="mt-5">
+                    <AddressFormFields
+                      addressForm={addressForm}
+                      onChange={setAddressForm}
+                      idPrefix="checkout"
+                    />
                   </div>
 
-                  <label className="mt-5 flex items-center gap-3 text-sm text-[#292d29]">
-                    <input
-                      type="checkbox"
-                      checked={addressForm.isDefault}
-                      onChange={(event) =>
-                        setAddressForm({
-                          ...addressForm,
-                          isDefault: event.target.checked,
-                        })
-                      }
-                      className="h-4 w-4 accent-[#164e41]"
-                    />
-                    Set as default address
-                  </label>
-
                   <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
                       onClick={() => setShowAddressForm(false)}
-                      className="rounded-full border border-[#e7e5dc] px-6 py-3 text-sm font-semibold text-[#292d29]"
                     >
                       Cancel
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
                       type="submit"
-                      disabled={savingAddress}
-                      className="rounded-full bg-[#164e41] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#103b32] disabled:opacity-50"
+                      variant="charcoal"
+                      loading={savingAddress}
                     >
-                      {savingAddress
-                        ? "Saving address..."
-                        : "Save address"}
-                    </button>
+                      {savingAddress ? "Saving address..." : "Save address"}
+                    </Button>
                   </div>
                 </form>
               )}
             </div>
 
             {/* Payment method */}
-            <div className="rounded-3xl bg-white p-6 sm:p-8">
-              <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#d9e5d5] text-[#164e41]">
-                  <ShieldCheck size={20} />
+            <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-8">
+              <div className="flex items-center gap-3.5 border-b border-[#ECE8DC] pb-5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <ShieldCheck size={19} />
                 </div>
 
                 <div>
-                  <h2 className="text-lg font-semibold text-[#292d29]">
+                  <h2 className="font-display text-2xl font-bold text-[#171B18]">
                     Payment method
                   </h2>
-                  <p className="mt-1 text-xs text-[#777d75]">
+                  <p className="mt-0.5 text-xs text-[#5D635B]">
                     Choose how you want to pay.
                   </p>
                 </div>
               </div>
 
-              <div className="mt-7 rounded-2xl border border-[#164e41] bg-[#f4f8f2] p-5">
+              <div className="mt-6 rounded-2xl border border-[#164E41] bg-[#EEF4EB] p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="font-semibold text-[#292d29]">
+                    <p className="font-bold text-[#171B18]">
                       Cash on Delivery
                     </p>
-                    <p className="mt-1 text-sm text-[#777d75]">
+                    <p className="mt-1 text-sm text-[#5D635B]">
                       Pay when your order arrives.
                     </p>
                   </div>
 
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#164e41] bg-[#164e41] text-white">
-                    <Check size={13} />
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#164E41] bg-[#164E41] text-[#C8EB78]">
+                    <Check size={12} />
                   </span>
                 </div>
               </div>
 
-              <p className="mt-4 text-xs leading-5 text-[#777d75]">
-                Online payments will be available after secure payment
-                gateway integration.
+              <p className="mt-4 text-xs leading-5 text-[#5D635B]">
+                Online payments will be available after secure payment gateway
+                integration.
               </p>
             </div>
           </div>
 
-          {/* Order summary */}
-          <aside className="h-fit rounded-3xl bg-white p-6 sm:p-7 lg:sticky lg:top-28">
-            <div className="flex items-center gap-3">
-              <Package size={20} className="text-[#164e41]" />
-              <h2 className="text-lg font-semibold text-[#292d29]">
-                Order summary
+          {/* High-Contrast Charcoal Order Summary */}
+          <aside className="rounded-2xl border border-[#252B26] bg-[#141815] p-6 text-[#F7F4EC] shadow-xl sm:p-7 lg:sticky lg:top-28">
+            <div className="flex items-center gap-3 border-b border-white/12 pb-4">
+              <Package size={18} className="text-[#C8EB78]" />
+              <h2 className="font-display text-2xl font-bold text-[#F7F4EC]">
+                Order Summary
               </h2>
             </div>
 
             <div className="mt-6 space-y-5">
-              {checkoutItems.map((item) => (
-                <div
-                  key={item.productId}
-                  className="flex gap-4"
-                >
-                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#f7f4ec]">
-                    {item.imageLabel ? (
-                      <span className="px-2 text-center text-[9px] font-semibold uppercase tracking-wide text-[#777d75]">
-                        {item.imageLabel}
-                      </span>
-                    ) : (
-                      <ShoppingBag
-                        size={22}
-                        className="text-[#a5aa9f]"
-                      />
-                    )}
-                  </div>
+              {checkoutItems.map((item) => {
+                const thumbUrl =
+                  item.product?.images?.[0] ||
+                  (isImageSource(item.imageLabel) ? item.imageLabel : "");
 
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[#292d29]">
-                      {item.product?.name || item.name}
-                    </p>
-                    <p className="mt-1 text-xs text-[#777d75]">
-                      Quantity: {item.quantity}
-                    </p>
-                    <p className="mt-2 text-sm font-semibold text-[#164e41]">
-                      {item.product
-                      ? formatPrice(item.product.price * item.quantity)
-                      : "Price Unavailable"
-                      }
-                    </p>
+                return (
+                  <div key={item.productId} className="flex gap-4">
+                    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#1D231E] p-2">
+                      {thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={item.product?.name || item.name}
+                          className="h-full w-full object-contain"
+                        />
+                      ) : item.imageLabel ? (
+                        <div className="text-center">
+                          <Sparkles
+                            size={14}
+                            className="mx-auto text-[#C8EB78]"
+                          />
+                          <span className="mt-1 block line-clamp-2 text-[8px] font-bold uppercase tracking-wide text-white/70">
+                            {item.imageLabel}
+                          </span>
+                        </div>
+                      ) : (
+                        <ShoppingBag size={20} className="text-white/50" />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-[#F7F4EC]">
+                        {item.product?.name || item.name}
+                      </p>
+                      <p className="mt-1 text-xs text-white/60">
+                        Quantity: {item.quantity}
+                      </p>
+                      <p className="mt-2 text-sm font-bold text-[#C8EB78] tabular-nums">
+                        {item.product
+                          ? formatINR(item.product.price * item.quantity, 2)
+                          : "Price Unavailable"}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="mt-7 space-y-4 border-t border-[#e7e5dc] pt-6 text-sm">
-              <div className="flex justify-between text-[#777d75]">
+            <div className="mt-7 space-y-3.5 border-t border-white/12 pt-6 text-sm">
+              <div className="flex justify-between text-white/70">
                 <span>Subtotal</span>
-                <span>{formatPrice(subtotal)}</span>
+                <span className="tabular-nums">{formatINR(subtotal, 2)}</span>
               </div>
 
-              <div className="flex justify-between text-[#777d75]">
+              <div className="flex justify-between text-white/70">
                 <span>Shipping</span>
                 <span>
-                  {shippingCost === 0
-                    ? "Free"
-                    : formatPrice(shippingCost)}
+                  {shippingCost === 0 ? "Free" : formatINR(shippingCost, 2)}
                 </span>
               </div>
 
-              <div className="flex justify-between border-t border-[#e7e5dc] pt-5 text-base font-semibold text-[#292d29]">
+              <div className="flex justify-between border-t border-white/12 pt-4 text-base font-bold text-white">
                 <span>Total</span>
-                <span>{formatPrice(total)}</span>
+                <span className="font-display text-2xl text-[#C8EB78] tabular-nums">
+                  {formatINR(total, 2)}
+                </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handlePlaceOrder}
-              disabled={
-                 placingOrder ||
-                  loadingProducts ||
-                  !!productError ||
+            <MagneticPull className="mt-7 w-full">
+              <Button
+                type="button"
+                variant="lime"
+                size="lg"
+                onClick={handlePlaceOrder}
+                loading={placingOrder}
+                disabled={
+                  placingOrder ||
+                  effectiveLoadingProducts ||
+                  !!effectiveProductError ||
                   !!productValidationError ||
                   !selectedAddressId ||
                   showAddressForm
-              }
-              className="mt-7 flex w-full items-center justify-center gap-2 rounded-full bg-[#164e41] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#103b32] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {placingOrder ? (
-                <>
-                  <LoaderCircle size={17} className="animate-spin" />
-                  Placing order...
-                </>
-              ) : (
-                <>
-                  {loadingProducts ? "Verifying products..." : "Place order"}
-                  <Check size={17} />
-                </>
-              )}
-            </button>
+                }
+                className="w-full py-4"
+              >
+                {placingOrder ? (
+                  "Placing order..."
+                ) : effectiveLoadingProducts ? (
+                  "Verifying products..."
+                ) : (
+                  <>
+                    Place order
+                    <Check size={17} />
+                  </>
+                )}
+              </Button>
+            </MagneticPull>
 
-            <p className="mt-4 text-center text-xs leading-5 text-[#777d75]">
+            {showAddressForm && (
+              <p className="mt-3 text-center text-xs text-white/65">
+                Save or cancel the new address form above before placing your
+                order.
+              </p>
+            )}
+
+            <p className="mt-4 text-center text-xs leading-5 text-white/60">
               Your final amount is calculated and verified by our server.
             </p>
 
-            <div className="mt-5 flex items-center justify-center gap-2 text-xs text-[#777d75]">
-              <ShieldCheck size={15} />
-              Secure checkout
+            <div className="mt-4 flex items-center justify-center gap-2 text-xs text-white/65">
+              <ShieldCheck size={15} className="text-[#C8EB78]" />
+              <span>Secure checkout</span>
             </div>
           </aside>
         </div>

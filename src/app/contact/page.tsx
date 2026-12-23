@@ -1,15 +1,18 @@
-
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowRight, Clock, Mail, MessageCircle, Send } from "lucide-react";
+import { EditorialHero } from "@/components/ui/EditorialHero";
+import { Button, LinkButton } from "@/components/ui/Button";
 import {
-  ArrowRight,
-  Mail,
-  MessageCircle,
-  Clock,
-  Send,
-} from "lucide-react";
+  FieldLabel,
+  SelectInput,
+  TextareaInput,
+  TextInput,
+} from "@/components/ui/Input";
+import { StatusAlert } from "@/components/ui/StatusAlert";
+import { FadeIn, SlideIn } from "@/components/motion/MotionPrimitives";
 
 const subjects = [
   "Order enquiry",
@@ -41,243 +44,252 @@ export default function ContactPage() {
   };
 
   return (
-    <main className="bg-[#F7F4EC] text-[#292D29]">
-      {/* Hero */}
-      <section className="px-6 py-20 text-center md:py-24">
-        <div className="mx-auto max-w-3xl">
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-[#164E41]">
-            Get in Touch
-          </p>
-
-          <h1 className="text-4xl font-medium tracking-tight md:text-6xl">
-            We'd love to
-            <span className="text-[#164E41]"> hear from you.</span>
-          </h1>
-
-          <p className="mx-auto mt-7 max-w-xl text-base leading-8 text-[#777D75] md:text-lg">
-            Have a question about our products or an order? Send us a
-            message and we'll be happy to help.
-          </p>
-        </div>
-      </section>
+    <div className="bg-[#F7F4EC] text-[#171B18]">
+      <EditorialHero
+        theme="charcoal"
+        eyebrow="Get In Touch"
+        indexLabel="ASK"
+        title={
+          <>
+            We&apos;d love to{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              hear from you.
+            </span>
+          </>
+        }
+        description="Have a question about our products or an order? Send us a message and we'll be happy to help."
+      />
 
       {/* Contact section */}
-      <section className="bg-white px-6 py-16 md:py-24">
-        <div className="mx-auto grid max-w-6xl gap-14 lg:grid-cols-[0.8fr_1.2fr]">
+      <section className="px-4 py-16 sm:px-6 md:py-24">
+        <div className="container mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
           {/* Left information */}
-          <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#164E41]">
+          <SlideIn direction="left">
+            <p className="section-label">
+              <span className="h-2 w-2 rounded-full bg-[#164E41]" />
               Customer Support
             </p>
 
-            <h2 className="text-3xl font-medium leading-tight md:text-4xl">
-              Let's make things
-              <br />
-              simple.
+            <h2 className="font-display mt-3 text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-[#171B18]">
+              Let&apos;s make things{" "}
+              <span className="font-editorial italic font-normal text-[#164E41]">
+                simple.
+              </span>
             </h2>
 
-            <p className="mt-6 max-w-md text-sm leading-7 text-[#777D75]">
-              Whether you need help choosing a product, understanding
-              an order or finding information, use the enquiry form to
-              tell us what you need.
+            <p className="mt-5 max-w-md text-sm leading-7 text-[#5D635B]">
+              Whether you need help choosing a product, understanding an order
+              or finding information, use the enquiry form to tell us what you
+              need.
             </p>
 
-            <div className="mt-12 space-y-8">
-              <div className="flex gap-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                  <MessageCircle size={21} />
+            <div className="mt-10 space-y-4">
+              <div className="flex gap-4 rounded-2xl border border-[#DCD8CC] bg-white p-5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <MessageCircle size={19} />
                 </div>
 
                 <div>
-                  <h3 className="font-medium">General enquiries</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                    Questions about products, ingredients and your
-                    oral-care routine.
+                  <h3 className="font-bold text-[#171B18]">
+                    General enquiries
+                  </h3>
+                  <p className="mt-1 text-sm leading-6 text-[#5D635B]">
+                    Questions about products, ingredients and your oral-care
+                    routine.
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                  <Mail size={21} />
+              <div className="flex gap-4 rounded-2xl border border-[#DCD8CC] bg-white p-5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <Mail size={19} />
                 </div>
 
                 <div>
-                  <h3 className="font-medium">Order support</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                    Help with order details, cancellations and
-                    delivery-related questions.
+                  <h3 className="font-bold text-[#171B18]">Order support</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#5D635B]">
+                    Help with order details, cancellations and delivery-related
+                    questions.
                   </p>
                 </div>
               </div>
 
-              <div className="flex gap-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#D9E5D5] text-[#164E41]">
-                  <Clock size={21} />
+              <div className="flex gap-4 rounded-2xl border border-[#DCD8CC] bg-white p-5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]">
+                  <Clock size={19} />
                 </div>
 
                 <div>
-                  <h3 className="font-medium">Response time</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#777D75]">
-                    Our support response hours and expected response
-                    time will be published here once confirmed.
+                  <h3 className="font-bold text-[#171B18]">Response time</h3>
+                  <p className="mt-1 text-sm leading-6 text-[#5D635B]">
+                    Our support response hours and expected response time will
+                    be published here once confirmed.
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="mt-12 border-t border-[#E8E9E2] pt-7">
-              <p className="text-sm text-[#777D75]">
+            <div className="mt-6 rounded-2xl border border-[#252B26] bg-[#141815] p-6 text-[#F7F4EC]">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8EB78]">
                 Looking for a quick answer?
               </p>
 
               <Link
                 href="/faqs"
-                className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#164E41] hover:underline"
+                className="group mt-2 inline-flex items-center gap-2 text-sm font-bold text-white transition hover:text-[#C8EB78]"
               >
-                Visit Frequently Asked Questions
-                <ArrowRight size={16} />
+                <span>Visit Frequently Asked Questions</span>
+                <ArrowRight
+                  size={15}
+                  className="transition-transform group-hover:translate-x-1"
+                />
               </Link>
             </div>
-          </div>
+          </SlideIn>
 
           {/* Enquiry form */}
-          <div className="rounded-3xl border border-[#E8E9E2] bg-[#F7F4EC] p-7 md:p-10">
-            <h2 className="text-2xl font-medium">Send us a message</h2>
+          <SlideIn direction="right" delay={0.08}>
+            <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 shadow-sm sm:p-10">
+              <h2 className="font-display text-3xl font-bold text-[#171B18]">
+                Send us a message
+              </h2>
 
-            <p className="mt-3 text-sm leading-6 text-[#777D75]">
-              Fill in the details below. All fields are required.
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-9 space-y-6">
-              <div>
-                <label
-                  htmlFor="name"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Full name
-                </label>
-
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={handleChange}
-                  placeholder="Enter your name"
-                  className="w-full rounded-xl border border-[#E0E2D9] bg-white px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A0A49C] focus:border-[#164E41] focus:ring-2 focus:ring-[#164E41]/10"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Email address
-                </label>
-
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={handleChange}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#E0E2D9] bg-white px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A0A49C] focus:border-[#164E41] focus:ring-2 focus:ring-[#164E41]/10"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="subject"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  What is your enquiry about?
-                </label>
-
-                <select
-                  id="subject"
-                  name="subject"
-                  required
-                  value={form.subject}
-                  onChange={handleChange}
-                  className="w-full rounded-xl border border-[#E0E2D9] bg-white px-4 py-3.5 text-sm outline-none transition focus:border-[#164E41] focus:ring-2 focus:ring-[#164E41]/10"
-                >
-                  <option value="" disabled>
-                    Select a subject
-                  </option>
-
-                  {subjects.map((subject) => (
-                    <option key={subject} value={subject}>
-                      {subject}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="message"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  Your message
-                </label>
-
-                <textarea
-                  id="message"
-                  name="message"
-                  required
-                  rows={5}
-                  value={form.message}
-                  onChange={handleChange}
-                  placeholder="Tell us how we can help..."
-                  className="w-full resize-y rounded-xl border border-[#E0E2D9] bg-white px-4 py-3.5 text-sm outline-none transition placeholder:text-[#A0A49C] focus:border-[#164E41] focus:ring-2 focus:ring-[#164E41]/10"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled
-                className="flex w-full cursor-not-allowed items-center justify-center gap-3 rounded-full bg-[#164E41]/60 px-7 py-4 text-sm font-medium text-white"
-              >
-                <Send size={16} />
-                Submission integration pending
-              </button>
-
-              <p className="text-center text-xs leading-6 text-[#777D75]">
-                This form is currently a frontend preview. Message
-                submission will be enabled after the support email
-                integration is configured.
+              <p className="mt-2 text-sm leading-6 text-[#5D635B]">
+                Fill in the details below. All fields are required.
               </p>
-            </form>
-          </div>
+
+              <div className="mt-5">
+                <StatusAlert variant="info">
+                  This form is currently a frontend preview. Message submission
+                  will be enabled after the support email integration is
+                  configured.
+                </StatusAlert>
+              </div>
+
+              <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+                <div>
+                  <FieldLabel htmlFor="name">Full name</FieldLabel>
+                  <TextInput
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Enter your name"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="email">Email address</FieldLabel>
+                  <TextInput
+                    id="email"
+                    name="email"
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="you@example.com"
+                  />
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="subject">
+                    What is your enquiry about?
+                  </FieldLabel>
+
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {subjects.map((subject) => {
+                      const active = form.subject === subject;
+
+                      return (
+                        <button
+                          key={subject}
+                          type="button"
+                          onClick={() => setForm({ ...form, subject })}
+                          className={
+                            active
+                              ? "rounded-full bg-[#141815] px-3.5 py-1.5 text-[11px] font-bold text-[#C8EB78] transition"
+                              : "rounded-full border border-[#DCD8CC] bg-[#F7F4EC] px-3.5 py-1.5 text-[11px] font-semibold text-[#5D635B] transition hover:border-[#164E41] hover:text-[#171B18]"
+                          }
+                        >
+                          {subject}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <SelectInput
+                    id="subject"
+                    name="subject"
+                    required
+                    value={form.subject}
+                    onChange={handleChange}
+                  >
+                    <option value="" disabled>
+                      Select a subject
+                    </option>
+                    {subjects.map((subject) => (
+                      <option key={subject} value={subject}>
+                        {subject}
+                      </option>
+                    ))}
+                  </SelectInput>
+                </div>
+
+                <div>
+                  <FieldLabel htmlFor="message">Your message</FieldLabel>
+                  <TextareaInput
+                    id="message"
+                    name="message"
+                    required
+                    rows={5}
+                    value={form.message}
+                    onChange={handleChange}
+                    placeholder="Tell us how we can help..."
+                    className="resize-y"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="charcoal"
+                  disabled
+                  size="lg"
+                  className="w-full py-4"
+                >
+                  <Send size={15} />
+                  Submission integration pending
+                </Button>
+              </form>
+            </div>
+          </SlideIn>
         </div>
       </section>
 
       {/* Bottom CTA */}
-      <section className="px-6 py-16 text-center">
-        <div className="mx-auto max-w-2xl">
-          <h2 className="text-2xl font-medium md:text-3xl">
-            Small changes. Better routines.
+      <section className="border-t border-[#DCD8CC] bg-white px-4 py-16 text-center sm:px-6">
+        <FadeIn className="container mx-auto max-w-2xl">
+          <h2 className="font-display text-3xl font-bold text-[#171B18] md:text-4xl">
+            Small changes.{" "}
+            <span className="font-editorial italic font-normal text-[#164E41]">
+              Better routines.
+            </span>
           </h2>
 
-          <p className="mt-4 text-sm leading-7 text-[#777D75]">
-            Explore the essentials and find what works for your
-            everyday oral-care routine.
+          <p className="mt-4 text-sm leading-7 text-[#5D635B]">
+            Explore the essentials and find what works for your everyday
+            oral-care routine.
           </p>
 
-          <Link
-            href="/shop"
-            className="mt-7 inline-flex items-center gap-3 rounded-full bg-[#164E41] px-7 py-4 text-sm font-medium !text-white transition hover:bg-[#103D33]"
-          >
-            Explore the Shop
-            <ArrowRight size={17} />
-          </Link>
-        </div>
+          <div className="mt-7">
+            <LinkButton href="/shop" variant="charcoal" size="lg">
+              Explore the Shop
+              <ArrowRight size={16} />
+            </LinkButton>
+          </div>
+        </FadeIn>
       </section>
-    </main>
+    </div>
   );
 }

@@ -1,4 +1,3 @@
-
 import type { Metadata } from "next";
 import CartContent from "@/components/cart/CartContent";
 
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CartPage() {
   return (
-    <section className="bg-white">
+    <section className="min-h-[70vh] bg-[#F7F4EC]">
       <CartContent />
     </section>
   );

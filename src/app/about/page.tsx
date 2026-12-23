@@ -1,152 +1,218 @@
+import type { Metadata } from "next";
+import { ArrowRight, Heart, Leaf, Sparkles } from "lucide-react";
+import { EditorialHero } from "@/components/ui/EditorialHero";
+import { LinkButton } from "@/components/ui/Button";
+import {
+  FadeIn,
+  SlideIn,
+  StaggerGroup,
+  StaggerItem,
+} from "@/components/motion/MotionPrimitives";
 
-import Link from "next/link";
-import { ArrowRight, Leaf, Sparkles, Heart } from "lucide-react";
+export const metadata: Metadata = {
+  title: "Our Story",
+  description:
+    "Learn about Bite Ritual and our thoughtful approach to everyday oral care.",
+};
 
 const principles = [
   {
+    number: "01",
     icon: Sparkles,
     title: "Thoughtful essentials",
     description:
       "Everyday oral care should feel simple. We focus on products designed to fit naturally into daily routines.",
+    tone: "charcoal" as const,
   },
   {
+    number: "02",
     icon: Leaf,
     title: "A conscious approach",
     description:
       "We believe everyday choices matter. Our approach considers not only the products we use, but also the resources and packaging behind them.",
+    tone: "sage" as const,
   },
   {
+    number: "03",
     icon: Heart,
     title: "Care made simple",
     description:
       "Good routines don't need to be complicated. We want to make exploring and maintaining everyday oral care more approachable.",
+    tone: "ivory" as const,
   },
 ];
 
 export default function AboutPage() {
   return (
-    <main className="bg-[#f7f4ec] text-[#292d29]">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#164e41] px-6 py-24 text-white md:py-32">
-        <div className="container mx-auto max-w-5xl text-center">
-          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.3em] text-white/65">
-            Our Story
-          </p>
+    <div className="bg-[#F7F4EC] text-[#171B18]">
+      <EditorialHero
+        theme="charcoal"
+        eyebrow="Our Story"
+        indexLabel="01"
+        title={
+          <>
+            A fresh perspective on{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              everyday oral care.
+            </span>
+          </>
+        }
+        description="We believe everyday essentials deserve more thought. Our approach is built around simpler routines, considered products and a more conscious way of looking after your oral care."
+      />
 
-          <h1 className="mx-auto max-w-4xl text-4xl font-medium leading-tight tracking-tight md:text-6xl">
-            A fresh perspective on everyday oral care.
-          </h1>
+      {/* Overlapping Story Split */}
+      <section className="relative z-10 -mt-8 px-4 pb-20 sm:px-6 md:pb-28">
+        <div className="container mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <SlideIn direction="left">
+            <div className="rounded-2xl border border-[#2C6B5B] bg-[#164E41] p-8 text-[#F7F4EC] shadow-2xl sm:p-11">
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#C8EB78]">
+                <span className="h-2 w-2 rounded-full bg-[#C8EB78]" />
+                The Idea Behind Bite Ritual
+              </p>
 
-          <p className="mx-auto mt-8 max-w-2xl text-base leading-8 text-white/75 md:text-lg">
-            We believe everyday essentials deserve more thought.
-            Our approach is built around simpler routines,
-            considered products and a more conscious way
-            of looking after your oral care.
-          </p>
-        </div>
-      </section>
+              <h2 className="font-display mt-5 text-4xl font-bold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
+                Small changes.
+                <br />
+                <span className="font-editorial italic font-normal text-[#C8EB78]">
+                  Better routines.
+                </span>
+              </h2>
+            </div>
+          </SlideIn>
 
-      {/* Introduction */}
-      <section className="container mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-2 md:items-center md:py-28">
-        <div>
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#777d75]">
-            The idea behind CLEAN
-          </p>
+          <SlideIn direction="right" delay={0.08}>
+            <div className="space-y-5 rounded-2xl border border-[#DCD8CC] bg-white p-7 text-sm leading-8 text-[#5D635B] shadow-sm sm:p-10 md:text-base">
+              <p>
+                Oral care is part of everyday life, yet the products and habits
+                behind it are often taken for granted.
+              </p>
 
-          <h2 className="text-3xl font-medium leading-tight text-[#164e41] md:text-4xl">
-            Small changes.
-            <br />
-            Better routines.
-          </h2>
-        </div>
+              <p>
+                Bite Ritual is built around a simple idea: make everyday oral
+                care more thoughtful, more approachable and easier to make part
+                of your routine.
+              </p>
 
-        <div className="space-y-5 text-sm leading-8 text-[#777d75] md:text-base">
-          <p>
-            Oral care is part of everyday life, yet the products
-            and habits behind it are often taken for granted.
-          </p>
-
-          <p>
-            CLEAN ORAL CARE is built around a simple idea:
-            make everyday oral care more thoughtful, more
-            approachable and easier to make part of your routine.
-          </p>
-
-          <p>
-            From exploring alternative formats to rethinking
-            everyday essentials, we want to encourage a more
-            considered approach to daily care.
-          </p>
+              <p>
+                From exploring alternative formats to rethinking everyday
+                essentials, we want to encourage a more considered approach to
+                daily care.
+              </p>
+            </div>
+          </SlideIn>
         </div>
       </section>
 
       {/* Principles */}
-      <section className="bg-[#e9eee5] px-6 py-20 md:py-28">
+      <section className="border-y border-[#DCD8CC] bg-white px-4 py-20 sm:px-6 md:py-28">
         <div className="container mx-auto max-w-6xl">
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#777d75]">
-              What guides us
-            </p>
+          <FadeIn>
+            <div className="mb-14 max-w-2xl">
+              <p className="section-label">
+                <span className="h-2 w-2 rounded-full bg-[#164E41]" />
+                What Guides Us
+              </p>
 
-            <h2 className="text-3xl font-medium text-[#164e41] md:text-4xl">
-              A little more thought in every routine.
-            </h2>
+              <h2 className="section-heading mt-4">
+                A little more thought{" "}
+                <span className="font-editorial italic font-normal text-[#164E41]">
+                  in every routine.
+                </span>
+              </h2>
 
-            <p className="mt-5 text-sm leading-7 text-[#777d75] md:text-base">
-              The principles behind how we think about everyday oral care.
-            </p>
-          </div>
+              <p className="mt-4 text-sm leading-7 text-[#5D635B] md:text-base">
+                The principles behind how we think about everyday oral care.
+              </p>
+            </div>
+          </FadeIn>
 
-          <div className="grid gap-6 md:grid-cols-3">
+          <StaggerGroup className="grid gap-6 md:grid-cols-3">
             {principles.map((principle) => {
               const Icon = principle.icon;
+              const isCharcoal = principle.tone === "charcoal";
+              const isSage = principle.tone === "sage";
 
               return (
-                <div
-                  key={principle.title}
-                  className="rounded-2xl border border-[#d6dfd2] bg-[#f7f4ec] p-8"
-                >
-                  <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-full bg-[#164e41] text-white">
-                    <Icon size={21} />
-                  </div>
+                <StaggerItem key={principle.title}>
+                  <article
+                    className={
+                      isCharcoal
+                        ? "h-full rounded-2xl border border-[#141815] bg-[#141815] p-8 text-[#F7F4EC] transition-transform duration-300 hover:-translate-y-1.5"
+                        : isSage
+                          ? "h-full rounded-2xl border border-[#B9CCB3] bg-[#D9E5D5] p-8 text-[#171B18] transition-transform duration-300 hover:-translate-y-1.5"
+                          : "h-full rounded-2xl border border-[#DCD8CC] bg-[#F7F4EC] p-8 text-[#171B18] transition-transform duration-300 hover:-translate-y-1.5"
+                    }
+                  >
+                    <div className="flex items-center justify-between">
+                      <div
+                        className={
+                          isCharcoal
+                            ? "flex h-12 w-12 items-center justify-center rounded-xl bg-[#C8EB78] text-[#141815]"
+                            : "flex h-12 w-12 items-center justify-center rounded-xl bg-[#164E41] text-[#C8EB78]"
+                        }
+                      >
+                        <Icon size={20} />
+                      </div>
+                      <span
+                        className={
+                          isCharcoal
+                            ? "font-display text-2xl font-bold text-[#C8EB78]"
+                            : "font-display text-2xl font-bold text-[#164E41]"
+                        }
+                      >
+                        {principle.number}
+                      </span>
+                    </div>
 
-                  <h3 className="text-xl font-medium text-[#164e41]">
-                    {principle.title}
-                  </h3>
+                    <h3 className="font-display mt-8 text-2xl font-bold tracking-tight">
+                      {principle.title}
+                    </h3>
 
-                  <p className="mt-4 text-sm leading-7 text-[#777d75]">
-                    {principle.description}
-                  </p>
-                </div>
+                    <p
+                      className={
+                        isCharcoal
+                          ? "mt-3 text-sm leading-7 text-white/75"
+                          : "mt-3 text-sm leading-7 text-[#5D635B]"
+                      }
+                    >
+                      {principle.description}
+                    </p>
+                  </article>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGroup>
         </div>
       </section>
 
       {/* Closing CTA */}
-      <section className="container mx-auto max-w-5xl px-6 py-20 text-center md:py-28">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#777d75]">
-          Explore the collection
-        </p>
+      <section className="px-4 py-20 text-center sm:px-6 md:py-28">
+        <FadeIn className="container mx-auto max-w-4xl rounded-2xl border border-[#252B26] bg-[#141815] px-6 py-16 text-[#F7F4EC] dark-grid-bg sm:px-14">
+          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.24em] text-[#C8EB78]">
+            <span className="h-2 w-2 rounded-full bg-[#C8EB78]" />
+            Explore The Collection
+          </p>
 
-        <h2 className="text-3xl font-medium text-[#164e41] md:text-4xl">
-          Make room for a better everyday routine.
-        </h2>
+          <h2 className="font-display mt-4 text-3xl font-bold tracking-tight md:text-5xl">
+            Make room for a{" "}
+            <span className="font-editorial italic font-normal text-[#C8EB78]">
+              better everyday routine.
+            </span>
+          </h2>
 
-        <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-[#777d75]">
-          Discover our range of everyday oral-care essentials
-          and find what fits your routine.
-        </p>
+          <p className="mx-auto mt-5 max-w-xl text-sm leading-7 text-white/75">
+            Discover our range of everyday oral-care essentials and find what
+            fits your routine.
+          </p>
 
-        <Link
-          href="/shop"
-          className="mt-9 inline-flex items-center gap-3 rounded-full bg-[#164e41] px-8 py-4 text-sm font-semibold !text-white transition hover:bg-[#103b32]"
-        >
-          Explore the shop
-          <ArrowRight size={17} />
-        </Link>
+          <div className="mt-9">
+            <LinkButton href="/shop" variant="lime" size="lg">
+              Explore the shop
+              <ArrowRight size={16} />
+            </LinkButton>
+          </div>
+        </FadeIn>
       </section>
-    </main>
+    </div>
   );
 }
