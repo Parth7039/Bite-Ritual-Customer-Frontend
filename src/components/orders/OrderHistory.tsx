@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Package, ShoppingBag } from "lucide-react";
 import axios from "axios";
-import { getMyOrders, type CustomerOrder } from "@/services/orderService";
+import {
+  formatOrderDisplayStatus,
+  getMyOrders,
+  getOrderDisplayStatus,
+  type CustomerOrder,
+} from "@/services/orderService";
 import {
   formatDateIN,
   formatINR,
@@ -136,12 +141,40 @@ export default function OrderHistory() {
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <StatusBadge status={order.orderStatus} />
-                      <StatusBadge
-                        status={order.paymentStatus}
-                        prefix="Payment"
-                      />
+                    <div className="flex flex-col items-start gap-2 sm:items-end">
+                      <div className="flex flex-wrap gap-2">
+                        <StatusBadge
+                          status={getOrderDisplayStatus(order)}
+                          label={formatOrderDisplayStatus(
+                            getOrderDisplayStatus(order)
+                          )}
+                        />
+                        <StatusBadge
+                          status={order.paymentStatus}
+                          prefix="Payment"
+                        />
+                      </div>
+
+                      {(order.allocationStatus === "complete" &&
+                        typeof order.fulfillmentCount === "number") ||
+                      order.hasPartialCancellation ? (
+                        <div className="flex flex-wrap items-center gap-3 text-xs">
+                          {order.allocationStatus === "complete" &&
+                            typeof order.fulfillmentCount === "number" && (
+                              <span className="text-[#5D635B]">
+                                {order.fulfillmentCount}{" "}
+                                {order.fulfillmentCount === 1
+                                  ? "shipment"
+                                  : "shipments"}
+                              </span>
+                            )}
+                          {order.hasPartialCancellation && (
+                            <span className="font-semibold text-amber-700">
+                              Partially cancelled
+                            </span>
+                          )}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
 
@@ -153,7 +186,8 @@ export default function OrderHistory() {
                       >
                         <div className="flex min-w-0 items-center gap-3.5">
                           <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E2D8] bg-[#EFECE2]">
-                            {isImageSource(item.image) ? (
+                            {typeof item.image === "string" &&
+                            isImageSource(item.image) ? (
                               <img
                                 src={item.image}
                                 alt={item.name}
@@ -183,10 +217,21 @@ export default function OrderHistory() {
 
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE8DC] pt-5">
                     <div>
-                      <p className="text-xs text-[#5D635B]">Total amount</p>
+                      <p className="text-xs text-[#5D635B]">
+                        Original order total
+                      </p>
                       <p className="font-display mt-0.5 text-xl font-bold text-[#164E41] tabular-nums">
                         {formatINR(order.totalAmount, 2)}
                       </p>
+                      {order.remainingAmount !== undefined &&
+                        order.remainingAmount !== order.totalAmount && (
+                          <p className="mt-1 text-xs text-[#5D635B] tabular-nums">
+                            Remaining value:{" "}
+                            {order.remainingAmount === null
+                              ? "Unavailable"
+                              : formatINR(order.remainingAmount, 2)}
+                          </p>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-4">

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { isAxiosError } from "axios";
 import {
   ArrowLeft,
   Check,
@@ -14,7 +15,12 @@ import {
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
-import { getProducts, type Product } from "@/services/productService";
+import {
+  canPurchaseProduct,
+  getProductPurchaseLabel,
+  getProducts,
+  type Product,
+} from "@/services/productService";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import {
@@ -27,6 +33,7 @@ import { createOrder } from "@/services/orderService";
 import { cn, formatINR, isImageSource } from "@/lib/utils";
 import { AddressCard } from "@/components/ui/AddressCard";
 import { AddressFormFields } from "@/components/ui/AddressFormFields";
+import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusAlert } from "@/components/ui/StatusAlert";
@@ -43,6 +50,42 @@ const emptyAddress: AddressPayload = {
   country: "India",
   isDefault: false,
 };
+
+function CheckoutProductImage({
+  image,
+  name,
+  label,
+}: {
+  image?: string;
+  name: string;
+  label?: string;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const hasImage = Boolean(image) && !imageFailed;
+
+  return (
+    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#1D231E] p-2">
+      {hasImage ? (
+        <img
+          src={image}
+          alt={name}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      ) : label ? (
+        <div className="text-center">
+          <Sparkles size={14} className="mx-auto text-[#C8EB78]" />
+          <span className="mt-1 block line-clamp-2 text-[8px] font-bold uppercase tracking-wide text-white/70">
+            {label}
+          </span>
+        </div>
+      ) : (
+        <ShoppingBag size={20} className="text-white/50" />
+      )}
+    </div>
+  );
+}
 
 export default function CheckoutContent() {
   const router = useRouter();
@@ -64,6 +107,7 @@ export default function CheckoutContent() {
 
   const [savingAddress, setSavingAddress] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
+  const orderSubmissionLock = useRef(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -72,9 +116,22 @@ export default function CheckoutContent() {
   const [liveProducts, setLiveProducts] = useState<Record<string, Product>>({});
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [productError, setProductError] = useState("");
+  const [verifiedCartKey, setVerifiedCartKey] = useState<string | null>(null);
+  const [productRefreshKey, setProductRefreshKey] = useState(0);
 
-  const effectiveLoadingProducts = items.length > 0 && loadingProducts;
+  const cartKey = useMemo(
+    () =>
+      JSON.stringify([
+        items.map((item) => [item.productId, item.quantity]),
+        productRefreshKey,
+      ]),
+    [items, productRefreshKey]
+  );
+
   const effectiveProductError = items.length > 0 ? productError : "";
+  const productsVerified =
+    items.length === 0 ||
+    (!loadingProducts && !productError && verifiedCartKey === cartKey);
 
   const checkoutItems = useMemo(
     () =>
@@ -86,34 +143,102 @@ export default function CheckoutContent() {
   );
 
   const productValidationError = useMemo(() => {
-    if (effectiveLoadingProducts || effectiveProductError) return "";
+    if (!productsVerified || items.length === 0) {
+      return "";
+    }
+
+    const seenProducts = new Set<string>();
+    let subtotalPaise = 0;
 
     for (const item of checkoutItems) {
-      if (!item.product) {
-        return `${item.name} is no longer available. Please remove it from your cart.`;
+      const product = item.product;
+
+      // Verify product availability.
+      if (!product) {
+        return (
+          `${item.name} is no longer available. ` +
+          "Please remove it from your cart."
+        );
       }
 
-      if (item.product.stock < item.quantity) {
-        return `${item.product.name} has only ${item.product.stock} units available. Please update the quantity in your cart.`;
+      // Prevent duplicate cart entries.
+      if (seenProducts.has(item.productId)) {
+        return (
+          "Your cart contains duplicate product entries. " +
+          "Please update your cart."
+        );
       }
 
-      if (item.quantity < 1 || item.quantity > 10) {
-        return `Invalid quantity for ${item.product.name}. Please update your cart.`;
+      seenProducts.add(item.productId);
+
+      // Validate requested quantity.
+      if (
+        !Number.isSafeInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > 10
+      ) {
+        return (
+          `Invalid quantity for ${product.name}. ` +
+          "Please update your cart."
+        );
       }
+
+      // Validate platform or vendor purchasing eligibility.
+      if (!canPurchaseProduct(product)) {
+        return (
+          `${product.name}: ` +
+          `${getProductPurchaseLabel(product)}. ` +
+          "Please update your cart."
+        );
+      }
+
+      // Verify live inventory.
+      if (product.stock < item.quantity) {
+        return (
+          `${product.name} has only ` +
+          `${product.stock} units available. ` +
+          "Please update your cart quantity."
+        );
+      }
+
+      // Validate price precision.
+      const scaledPrice = product.price * 100;
+      const unitPricePaise = Math.round(scaledPrice);
+
+      if (
+        !Number.isSafeInteger(unitPricePaise) ||
+        Math.abs(scaledPrice - unitPricePaise) >= 1e-8
+      ) {
+        return `Invalid selling price for ${product.name}.`;
+      }
+
+      const itemTotalPaise = unitPricePaise * item.quantity;
+
+      if (
+        !Number.isSafeInteger(itemTotalPaise) ||
+        !Number.isSafeInteger(subtotalPaise + itemTotalPaise)
+      ) {
+        return "Your order total is invalid.";
+      }
+
+      subtotalPaise += itemTotalPaise;
     }
 
     return "";
-  }, [checkoutItems, effectiveLoadingProducts, effectiveProductError]);
+  }, [checkoutItems, items.length, productsVerified]);
 
-  const subtotal = useMemo(
-    () =>
-      checkoutItems.reduce(
-        (total, item) =>
-          total + (item.product ? item.product.price * item.quantity : 0),
-        0
-      ),
-    [checkoutItems]
-  );
+  const subtotal = useMemo(() => {
+    const subtotalPaise = checkoutItems.reduce((acc, item) => {
+      if (!item.product) {
+        return acc;
+      }
+
+      const unitPricePaise = Math.round(item.product.price * 100);
+      return acc + unitPricePaise * item.quantity;
+    }, 0);
+
+    return subtotalPaise / 100;
+  }, [checkoutItems]);
 
   // Temporary shipping configuration. The backend also calculates
   // shipping independently, so these values must be kept consistent.
@@ -160,11 +285,14 @@ export default function CheckoutContent() {
   }, [authUser, authLoading, router]);
 
   useEffect(() => {
-    if (!hasHydrated || items.length === 0) return;
+    if (!hasHydrated || items.length === 0) {
+      return;
+    }
 
     let active = true;
 
     const loadProducts = async () => {
+      setVerifiedCartKey(null);
       setLoadingProducts(true);
       setProductError("");
 
@@ -179,8 +307,10 @@ export default function CheckoutContent() {
         });
 
         setLiveProducts(productMap);
+        setVerifiedCartKey(cartKey);
       } catch {
         if (active) {
+          setLiveProducts({});
           setProductError(
             "Unable to verify current product prices and stock. Please refresh and try again."
           );
@@ -192,12 +322,12 @@ export default function CheckoutContent() {
       }
     };
 
-    loadProducts();
+    void loadProducts();
 
     return () => {
       active = false;
     };
-  }, [hasHydrated, items]);
+  }, [hasHydrated, cartKey, items.length]);
 
   const handleAddressSave = async (
     event: React.FormEvent<HTMLFormElement>
@@ -247,13 +377,20 @@ export default function CheckoutContent() {
   };
 
   const handlePlaceOrder = async () => {
-    if (effectiveLoadingProducts) {
-      setError("Please wait while we verify product prices and stock.");
+    if (orderSubmissionLock.current) {
       return;
     }
 
+    setError("");
+    setSuccess("");
+
     if (effectiveProductError) {
       setError(effectiveProductError);
+      return;
+    }
+
+    if (!productsVerified) {
+      setError("Please wait while we verify product prices and stock.");
       return;
     }
 
@@ -272,30 +409,53 @@ export default function CheckoutContent() {
       return;
     }
 
+    orderSubmissionLock.current = true;
     setPlacingOrder(true);
-    setError("");
-    setSuccess("");
 
     try {
       const order = await createOrder({
-        items: items.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-        })),
+        items: checkoutItems.map((item) => {
+          if (!item.product) {
+            throw new Error(`${item.name} is no longer available.`);
+          }
+
+          return {
+            productId: item.productId,
+            quantity: item.quantity,
+            expectedUnitPrice: item.product.price,
+          };
+        }),
         addressId: selectedAddressId,
         paymentMethod,
       });
 
+      // Clear the cart only after successful order creation.
       clearCart();
       router.push(`/account/orders/${order._id}?placed=true`);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to place your order. Please try again.";
+      if (
+        isAxiosError<{
+          message?: string;
+          code?: string;
+        }>(err)
+      ) {
+        setError(
+          err.response?.data?.message ||
+            "Unable to place your order. Please try again."
+        );
 
-      setError(message);
+        // Refresh prices and stock after a conflict.
+        if (err.response?.status === 409) {
+          setVerifiedCartKey(null);
+          setProductRefreshKey((previous) => previous + 1);
+        }
+      } else {
+        setError(
+          err instanceof Error ? err.message : "Unable to place your order."
+        );
+      }
     } finally {
+      orderSubmissionLock.current = false;
       setPlacingOrder(false);
     }
   };
@@ -562,39 +722,36 @@ export default function CheckoutContent() {
               {checkoutItems.map((item) => {
                 const thumbUrl =
                   item.product?.images?.[0] ||
+                  item.image ||
                   (isImageSource(item.imageLabel) ? item.imageLabel : "");
 
                 return (
                   <div key={item.productId} className="flex gap-4">
-                    <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#1D231E] p-2">
-                      {thumbUrl ? (
-                        <img
-                          src={thumbUrl}
-                          alt={item.product?.name || item.name}
-                          className="h-full w-full object-contain"
-                        />
-                      ) : item.imageLabel ? (
-                        <div className="text-center">
-                          <Sparkles
-                            size={14}
-                            className="mx-auto text-[#C8EB78]"
-                          />
-                          <span className="mt-1 block line-clamp-2 text-[8px] font-bold uppercase tracking-wide text-white/70">
-                            {item.imageLabel}
-                          </span>
-                        </div>
-                      ) : (
-                        <ShoppingBag size={20} className="text-white/50" />
-                      )}
-                    </div>
+                    <CheckoutProductImage
+                      key={thumbUrl || item.productId}
+                      image={thumbUrl}
+                      name={item.product?.name || item.name}
+                      label={item.imageLabel}
+                    />
 
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold text-[#F7F4EC]">
                         {item.product?.name || item.name}
                       </p>
+
+                      {item.product?.ownershipType === "vendor" && (
+                        <Badge
+                          variant="sage"
+                          className="mt-1 normal-case tracking-normal text-[10px]"
+                        >
+                          Marketplace Product
+                        </Badge>
+                      )}
+
                       <p className="mt-1 text-xs text-white/60">
                         Quantity: {item.quantity}
                       </p>
+
                       <p className="mt-2 text-sm font-bold text-[#C8EB78] tabular-nums">
                         {item.product
                           ? formatINR(item.product.price * item.quantity, 2)
@@ -636,17 +793,20 @@ export default function CheckoutContent() {
                 loading={placingOrder}
                 disabled={
                   placingOrder ||
-                  effectiveLoadingProducts ||
+                  !productsVerified ||
                   !!effectiveProductError ||
                   !!productValidationError ||
                   !selectedAddressId ||
-                  showAddressForm
+                  showAddressForm ||
+                  items.length === 0
                 }
                 className="w-full py-4"
               >
                 {placingOrder ? (
                   "Placing order..."
-                ) : effectiveLoadingProducts ? (
+                ) : effectiveProductError ? (
+                  "Verification failed"
+                ) : !productsVerified ? (
                   "Verifying products..."
                 ) : (
                   <>

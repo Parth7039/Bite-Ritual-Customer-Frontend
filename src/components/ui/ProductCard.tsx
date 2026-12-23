@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Check, ShoppingBag } from "lucide-react";
-import type { Product } from "@/services/productService";
+import {
+  canPurchaseProduct,
+  getProductPurchaseLabel,
+  type Product,
+} from "@/services/productService";
 import type { CartProduct } from "@/data/products";
 import { useCartStore } from "@/store/cartStore";
 import {
@@ -28,6 +32,10 @@ export function ProductCard({
   dark?: boolean;
 }) {
   const available = product.stock > 0;
+  const isVendorProduct = product.ownershipType === "vendor";
+  const canAddToCart = canPurchaseProduct(product);
+  const purchaseLabel = getProductPurchaseLabel(product);
+
   const [added, setAdded] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -40,9 +48,6 @@ export function ProductCard({
       }
     };
   }, []);
-
-  const canAddToCart =
-    available && Number.isFinite(product.price) && product.price > 0;
 
   const handleAddToCart = () => {
     if (!canAddToCart) return;
@@ -58,7 +63,9 @@ export function ProductCard({
       available: product.stock > 0,
       featured: product.isFeatured,
       newArrival: false,
-      imageLabel: product.images?.[0] || product.name.toUpperCase(),
+      imageLabel: product.name.toUpperCase(),
+      image: product.images?.[0],
+      ownershipType: product.ownershipType,
     };
 
     addToCart(cartProduct, 1);
@@ -108,8 +115,8 @@ export function ProductCard({
             )}
 
             <div className="absolute left-3 top-3">
-              <Badge variant={available ? "lime" : "charcoal"}>
-                {available ? "In Stock" : "Out of Stock"}
+              <Badge variant={canAddToCart ? "lime" : "charcoal"}>
+                {available ? (canAddToCart ? "In Stock" : purchaseLabel) : "Out of Stock"}
               </Badge>
             </div>
 
@@ -128,14 +135,22 @@ export function ProductCard({
         </Link>
 
         <div className="px-1.5 pt-4">
-          <p
-            className={cn(
-              "text-[10px] font-bold uppercase tracking-[0.22em]",
-              dark ? "text-[#C8EB78]" : "text-[#5D635B]"
+          <div className="flex flex-wrap items-center gap-2">
+            <p
+              className={cn(
+                "text-[10px] font-bold uppercase tracking-[0.22em]",
+                dark ? "text-[#C8EB78]" : "text-[#5D635B]"
+              )}
+            >
+              {getCategoryEyebrow(product.category)}
+            </p>
+
+            {isVendorProduct && (
+              <Badge variant="sage" className="normal-case tracking-normal text-[10px]">
+                Marketplace Product
+              </Badge>
             )}
-          >
-            {getCategoryEyebrow(product.category)}
-          </p>
+          </div>
 
           <Link href={`/products/${product.slug}`} className="block">
             <h3
@@ -174,7 +189,7 @@ export function ProductCard({
             {formatINR(product.price)}
           </span>
 
-          {product.compareAtPrice && product.compareAtPrice > product.price && (
+          {product.compareAtPrice != null && product.compareAtPrice > product.price && (
             <span
               className={cn(
                 "text-xs line-through",
@@ -207,7 +222,7 @@ export function ProductCard({
               disabled={!canAddToCart}
               className={cn(
                 "relative inline-flex items-center justify-center gap-1.5 overflow-hidden rounded-full px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45",
-                added
+                added && canAddToCart
                   ? "bg-[#C8EB78] text-[#141815]"
                   : dark
                     ? "bg-[#C8EB78] text-[#141815] hover:bg-[#D7F396]"
@@ -215,7 +230,7 @@ export function ProductCard({
               )}
             >
               <AnimatePresence mode="wait" initial={false}>
-                {added ? (
+                {added && canAddToCart ? (
                   <motion.span
                     key="added"
                     initial={{ opacity: 0, y: 8 }}
@@ -237,7 +252,7 @@ export function ProductCard({
                     className="inline-flex items-center gap-1.5"
                   >
                     <ShoppingBag size={14} />
-                    {available ? "Add" : "Sold Out"}
+                    {canAddToCart ? "Add" : purchaseLabel}
                   </motion.span>
                 )}
               </AnimatePresence>

@@ -15,9 +15,10 @@ import {
   ShoppingBag,
   Truck,
 } from "lucide-react";
-import { ProductStudioVisual } from "@/components/ui/ProductStudioVisual";
 import {
+  canPurchaseProduct,
   getProductBySlug,
+  getProductPurchaseLabel,
   getProducts,
   type Product,
 } from "@/services/productService";
@@ -33,6 +34,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProductCard } from "@/components/ui/ProductCard";
+import { ProductStudioVisual } from "@/components/ui/ProductStudioVisual";
 import { ProductDetailsSkeleton } from "@/components/ui/Skeleton";
 import { StatusAlert } from "@/components/ui/StatusAlert";
 import { SectionHeader } from "@/components/ui/SectionHeader";
@@ -131,20 +133,36 @@ export default function ProductDetails({
   };
 
   const handleAddToCart = () => {
-    if (!currentProduct || currentProduct.stock <= 0) return;
+    if (!currentProduct || !canPurchaseProduct(currentProduct)) {
+      return;
+    }
 
+    // Validate selected quantity.
+    if (
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1 ||
+      quantity > Math.min(10, currentProduct.stock)
+    ) {
+      return;
+    }
+
+    // Adapt the API product to the cart format.
     const cartProduct: CartProduct = {
       id: currentProduct._id,
       slug: currentProduct.slug,
       name: currentProduct.name,
-      category: getCategoryLabel(currentProduct.category) as CartProduct["category"],
+      category: getCategoryLabel(
+        currentProduct.category
+      ) as CartProduct["category"],
       description: currentProduct.description,
       price: currentProduct.price,
       originalPrice: currentProduct.compareAtPrice ?? null,
-      available: currentProduct.stock > 0,
+      available: true,
       featured: currentProduct.isFeatured,
       newArrival: false,
-      imageLabel: currentProduct.images?.[0] || currentProduct.name.toUpperCase(),
+      imageLabel: currentProduct.name.toUpperCase(),
+      image: currentProduct.images?.[0],
+      ownershipType: currentProduct.ownershipType,
     };
 
     addToCart(cartProduct, quantity);
@@ -182,6 +200,9 @@ export default function ProductDetails({
   }
 
   const available = currentProduct.stock > 0;
+  const isVendorProduct = currentProduct.ownershipType === "vendor";
+  const canAddToCart = canPurchaseProduct(currentProduct);
+  const purchaseLabel = getProductPurchaseLabel(currentProduct);
   const images = currentProduct.images ?? [];
   const maxSelectable = Math.min(10, currentProduct.stock);
 
@@ -256,8 +277,12 @@ export default function ProductDetails({
                 </AnimatePresence>
 
                 <div className="absolute left-5 top-5">
-                  <Badge variant={available ? "lime" : "charcoal"}>
-                    {available ? "In Stock" : "Out of Stock"}
+                  <Badge variant={canAddToCart ? "lime" : "charcoal"}>
+                    {available
+                      ? canAddToCart
+                        ? "In Stock"
+                        : purchaseLabel
+                      : "Out of Stock"}
                   </Badge>
                 </div>
               </div>
@@ -289,7 +314,8 @@ export default function ProductDetails({
 
               {images.length === 0 && (
                 <p className="mt-3 text-center text-xs text-[#5D635B]">
-                  Temporary product visuals — final photography will replace these.
+                  Temporary product visuals — final photography will replace
+                  these.
                 </p>
               )}
             </FadeIn>
@@ -298,10 +324,21 @@ export default function ProductDetails({
           {/* Product Information / Buy Box */}
           <FadeIn delay={0.08}>
             <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-9">
-              <p className="section-label">
-                <span className="h-2 w-2 rounded-full bg-[#164E41]" />
-                {getCategoryEyebrow(currentProduct.category)}
-              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <p className="section-label">
+                  <span className="h-2 w-2 rounded-full bg-[#164E41]" />
+                  {getCategoryEyebrow(currentProduct.category)}
+                </p>
+
+                {isVendorProduct && (
+                  <Badge
+                    variant="sage"
+                    className="normal-case tracking-normal text-[11px]"
+                  >
+                    Marketplace Product
+                  </Badge>
+                )}
+              </div>
 
               <h1 className="font-display mt-3 text-4xl font-bold leading-[0.98] tracking-[-0.03em] text-[#171B18] sm:text-5xl">
                 {currentProduct.name}
@@ -317,7 +354,7 @@ export default function ProductDetails({
                   {formatINR(currentProduct.price)}
                 </span>
 
-                {currentProduct.compareAtPrice &&
+                {currentProduct.compareAtPrice != null &&
                   currentProduct.compareAtPrice > currentProduct.price && (
                     <span className="text-sm text-[#5D635B] line-through">
                       {formatINR(currentProduct.compareAtPrice)}
@@ -351,7 +388,7 @@ export default function ProductDetails({
                     <button
                       type="button"
                       aria-label="Decrease quantity"
-                      disabled={quantity <= 1}
+                      disabled={!canAddToCart || quantity <= 1}
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       className="flex h-9 w-9 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
                     >
@@ -368,7 +405,7 @@ export default function ProductDetails({
                       onClick={() =>
                         setQuantity((q) => Math.min(maxSelectable, q + 1))
                       }
-                      disabled={quantity >= maxSelectable}
+                      disabled={!canAddToCart || quantity >= maxSelectable}
                       className="flex h-9 w-9 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
                     >
                       <Plus size={15} />
@@ -387,26 +424,40 @@ export default function ProductDetails({
                   <Button
                     type="button"
                     size="lg"
-                    variant={addedToCart ? "lime" : "charcoal"}
+                    variant={addedToCart && canAddToCart ? "lime" : "charcoal"}
                     onClick={handleAddToCart}
-                    disabled={!available}
+                    disabled={!canAddToCart}
                     className="w-full py-4"
                   >
-                    {addedToCart ? <Check size={17} /> : <ShoppingBag size={17} />}
-                    {addedToCart
+                    {addedToCart && canAddToCart ? (
+                      <Check size={17} />
+                    ) : (
+                      <ShoppingBag size={17} />
+                    )}
+                    {addedToCart && canAddToCart
                       ? "Added to Cart"
-                      : available
-                        ? "Add to Cart"
-                        : "Out of Stock"}
+                      : purchaseLabel}
                   </Button>
                 </MagneticPull>
 
-                {addedToCart && (
+                {addedToCart && canAddToCart && (
                   <LinkButton href="/cart" variant="secondary" size="lg">
                     View Bag
                   </LinkButton>
                 )}
               </div>
+
+              {isVendorProduct && !canAddToCart && (
+                <div className="mt-5 rounded-xl border border-[#C1D4BC] bg-[#EEF4EB] p-4">
+                  <p className="text-sm font-bold text-[#164E41]">
+                    Marketplace purchasing coming soon
+                  </p>
+                  <p className="mt-1.5 text-xs leading-6 text-[#5D635B]">
+                    This product is part of our approved marketplace catalogue.
+                    Online purchasing is not available yet.
+                  </p>
+                </div>
+              )}
 
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#DCD8CC] bg-[#F7F4EC] p-4">
                 <ShieldCheck

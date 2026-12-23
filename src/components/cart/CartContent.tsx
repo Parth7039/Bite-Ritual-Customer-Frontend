@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -12,13 +13,50 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { useCartStore } from "@/store/cartStore";
+import {
+  MAX_CART_QUANTITY,
+  useCartStore,
+  type CartItem,
+} from "@/store/cartStore";
 import { useCartHydration } from "@/hooks/useCartHydration";
 import { formatINR, isImageSource } from "@/lib/utils";
+import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LinkButton } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { MagneticPull } from "@/components/motion/MotionPrimitives";
+
+function CartProductImage({ item }: { item: CartItem }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const imageSrc =
+    item.image || (isImageSource(item.imageLabel) ? item.imageLabel : "");
+  const hasImage = Boolean(imageSrc) && !imageFailed;
+
+  return (
+    <Link
+      href={`/products/${item.slug}`}
+      className="flex h-32 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E2D8] bg-[#EFECE2] p-3 sm:w-32"
+    >
+      {hasImage ? (
+        <img
+          src={imageSrc}
+          alt={item.name}
+          loading="lazy"
+          onError={() => setImageFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <div className="text-center">
+          <Sparkles size={18} className="mx-auto text-[#164E41]" />
+          <span className="mt-2 block line-clamp-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#5D635B]">
+            {item.imageLabel || item.name}
+          </span>
+        </div>
+      )}
+    </Link>
+  );
+}
 
 export default function CartContent() {
   const hydrated = useCartHydration();
@@ -88,43 +126,23 @@ export default function CartContent() {
         {/* Line Items */}
         <div className="space-y-4">
           <AnimatePresence initial={false}>
-            {items.map((item) => {
-              const hasImage = isImageSource(item.imageLabel);
+            {items.map((item) => (
+              <motion.article
+                key={item.productId}
+                layout
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                transition={{ duration: 0.24 }}
+                className="flex flex-col gap-5 rounded-2xl border border-[#DCD8CC] bg-white p-4 sm:flex-row sm:items-center sm:p-6"
+              >
+                <CartProductImage
+                  key={item.image || item.productId}
+                  item={item}
+                />
 
-              return (
-                <motion.article
-                  key={item.productId}
-                  layout
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                  transition={{ duration: 0.24 }}
-                  className="flex flex-col gap-5 rounded-2xl border border-[#DCD8CC] bg-white p-4 sm:flex-row sm:items-center sm:p-6"
-                >
-                  <Link
-                    href={`/products/${item.slug}`}
-                    className="flex h-32 w-full shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E2D8] bg-[#EFECE2] p-3 sm:w-32"
-                  >
-                    {hasImage ? (
-                      <img
-                        src={item.imageLabel}
-                        alt={item.name}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
-                      <div className="text-center">
-                        <Sparkles
-                          size={18}
-                          className="mx-auto text-[#164E41]"
-                        />
-                        <span className="mt-2 block line-clamp-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#5D635B]">
-                          {item.imageLabel}
-                        </span>
-                      </div>
-                    )}
-                  </Link>
-
-                  <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/products/${item.slug}`}
                       className="font-display text-2xl font-bold tracking-tight text-[#171B18] transition hover:text-[#164E41]"
@@ -132,58 +150,67 @@ export default function CartContent() {
                       {item.name}
                     </Link>
 
-                    <p className="mt-1 text-sm text-[#5D635B] tabular-nums">
-                      {formatINR(item.price)} each
-                    </p>
+                    {item.ownershipType === "vendor" && (
+                      <Badge
+                        variant="sage"
+                        className="normal-case tracking-normal text-[10px]"
+                      >
+                        Marketplace Product
+                      </Badge>
+                    )}
+                  </div>
 
-                    <div className="mt-5 flex flex-wrap items-center gap-4">
-                      <div className="inline-flex items-center rounded-full border border-[#DCD8CC] bg-[#F7F4EC] p-1">
-                        <button
-                          type="button"
-                          aria-label={`Decrease ${item.name} quantity`}
-                          disabled={item.quantity <= 1}
-                          onClick={() =>
-                            updateQuantity(item.productId, item.quantity - 1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
-                        >
-                          <Minus size={14} />
-                        </button>
+                  <p className="mt-1 text-sm text-[#5D635B] tabular-nums">
+                    {formatINR(item.price)} each
+                  </p>
 
-                        <span className="min-w-8 text-center text-sm font-bold tabular-nums">
-                          {item.quantity}
-                        </span>
+                  <div className="mt-5 flex flex-wrap items-center gap-4">
+                    <div className="inline-flex items-center rounded-full border border-[#DCD8CC] bg-[#F7F4EC] p-1">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${item.name} quantity`}
+                        disabled={item.quantity <= 1}
+                        onClick={() =>
+                          updateQuantity(item.productId, item.quantity - 1)
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
+                      >
+                        <Minus size={14} />
+                      </button>
 
-                        <button
-                          type="button"
-                          aria-label={`Increase ${item.name} quantity`}
-                          disabled={item.quantity >= 10}
-                          onClick={() =>
-                            updateQuantity(item.productId, item.quantity + 1)
-                          }
-                          className="flex h-8 w-8 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
-                        >
-                          <Plus size={14} />
-                        </button>
-                      </div>
+                      <span className="min-w-8 text-center text-sm font-bold tabular-nums">
+                        {item.quantity}
+                      </span>
 
                       <button
                         type="button"
-                        onClick={() => removeFromCart(item.productId)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#5D635B] transition hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Increase ${item.name} quantity`}
+                        disabled={item.quantity >= MAX_CART_QUANTITY}
+                        onClick={() =>
+                          updateQuantity(item.productId, item.quantity + 1)
+                        }
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#171B18] transition hover:bg-white disabled:opacity-30"
                       >
-                        <Trash2 size={14} />
-                        Remove
+                        <Plus size={14} />
                       </button>
                     </div>
-                  </div>
 
-                  <p className="font-display text-xl font-bold text-[#164E41] tabular-nums sm:text-right">
-                    {formatINR(item.price * item.quantity)}
-                  </p>
-                </motion.article>
-              );
-            })}
+                    <button
+                      type="button"
+                      onClick={() => removeFromCart(item.productId)}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-[0.1em] text-[#5D635B] transition hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 size={14} />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+
+                <p className="font-display text-xl font-bold text-[#164E41] tabular-nums sm:text-right">
+                  {formatINR(item.price * item.quantity)}
+                </p>
+              </motion.article>
+            ))}
           </AnimatePresence>
 
           <Link
@@ -238,7 +265,9 @@ export default function CartContent() {
 
           <div className="mt-5 flex items-center justify-center gap-2 text-xs text-white/65">
             <ShieldCheck size={15} className="text-[#C8EB78]" />
-            <span>Review your delivery details and place your order securely.</span>
+            <span>
+              Review your delivery details and place your order securely.
+            </span>
           </div>
         </aside>
       </div>

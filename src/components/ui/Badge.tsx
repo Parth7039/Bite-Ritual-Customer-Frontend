@@ -71,10 +71,12 @@ export function getOrderStatusVariant(status: string): BadgeVariant {
 export function StatusBadge({
   status,
   prefix,
+  label,
   className,
 }: {
   status: string;
   prefix?: string;
+  label?: string;
   className?: string;
 }) {
   return (
@@ -83,7 +85,7 @@ export function StatusBadge({
       className={cn("normal-case tracking-normal text-xs", className)}
     >
       {prefix ? `${prefix}: ` : ""}
-      {formatStatusLabel(status)}
+      {label ?? formatStatusLabel(status)}
     </Badge>
   );
 }

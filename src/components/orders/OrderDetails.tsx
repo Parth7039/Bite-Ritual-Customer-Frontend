@@ -1,37 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import {
   ArrowLeft,
   CheckCircle2,
-  Circle,
   CreditCard,
   LoaderCircle,
   MapPin,
   Package,
   RefreshCw,
-  Truck,
   X,
 } from "lucide-react";
 import {
   getProducts,
+  canPurchaseProduct,
+  getProductPurchaseLabel,
   type Product as ApiProduct,
 } from "@/services/productService";
 import type {
   Product as StoreProduct,
   ProductCategory,
 } from "@/data/products";
-import { useCartStore } from "@/store/cartStore";
+import { useCartStore, MAX_CART_QUANTITY } from "@/store/cartStore";
+import { useCartHydration } from "@/hooks/useCartHydration";
 import {
   cancelOrder,
+  canCustomerCancelOrder,
+  formatOrderDisplayStatus,
   getOrderById,
+  getOrderDisplayStatus,
   type CustomerOrder,
 } from "@/services/orderService";
 import {
-  cn,
   formatDateIN,
   formatINR,
   formatStatusLabel,
@@ -43,16 +46,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Modal } from "@/components/ui/Modal";
 import { StatusAlert } from "@/components/ui/StatusAlert";
 import { FadeIn } from "@/components/motion/MotionPrimitives";
-
-const orderStages = [
-  "placed",
-  "payment_confirmed",
-  "processing",
-  "packed",
-  "shipped",
-  "out_for_delivery",
-  "delivered",
-];
+import OrderShipmentTracking from "./OrderShipmentTracking";
 
 export default function OrderDetails() {
   const params = useParams();
@@ -70,6 +64,9 @@ export default function OrderDetails() {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState("");
   const addToCart = useCartStore((state) => state.addToCart);
+  const cartHydrated = useCartHydration();
+
+  const reorderLock = useRef(false);
 
   const [reorderLoading, setReorderLoading] = useState(false);
   const [reorderError, setReorderError] = useState("");
@@ -115,9 +112,18 @@ export default function OrderDetails() {
       setCancelLoading(true);
       setCancelError("");
 
-      const updatedOrder = await cancelOrder(order._id);
-      setOrder(updatedOrder);
+      await cancelOrder(order._id);
       setShowCancelConfirm(false);
+
+      try {
+        const refreshedOrder = await getOrderById(order._id);
+        setOrder(refreshedOrder);
+      } catch {
+        setOrder(null);
+        setError(
+          "Your order was cancelled, but the updated details could not be loaded. Please refresh this page."
+        );
+      }
     } catch (err) {
       if (axios.isAxiosError(err)) {
         setCancelError(
@@ -133,7 +139,11 @@ export default function OrderDetails() {
   };
 
   const handleReorder = async () => {
-    if (!order) return;
+    if (!order || !cartHydrated || reorderLock.current) {
+      return;
+    }
+
+    reorderLock.current = true;
 
     try {
       setReorderLoading(true);
@@ -142,8 +152,11 @@ export default function OrderDetails() {
       setReorderAddedCount(0);
 
       const liveProducts = await getProducts();
-      const existingCart = useCartStore.getState().items;
+      const productMap = new Map(
+        liveProducts.map((product) => [product._id, product])
+      );
 
+      const existingCart = useCartStore.getState().items;
       const cartQuantities = new Map(
         existingCart.map((item) => [item.productId, item.quantity])
       );
@@ -155,23 +168,50 @@ export default function OrderDetails() {
         bundles: "Bundles",
       };
 
-      let addedCount = 0;
+      const addedProducts = new Set<string>();
+      let addedUnits = 0;
       const unavailableProducts: string[] = [];
       const limitedProducts: string[] = [];
+      const priceChangedProducts = new Set<string>();
 
       for (const orderedItem of order.items) {
-        const product = liveProducts.find(
-          (item) => item._id === orderedItem.productId && item.isActive
-        );
+        const product = productMap.get(orderedItem.productId);
 
-        if (!product || product.price <= 0) {
-          unavailableProducts.push(orderedItem.name);
+        if (!product) {
+          unavailableProducts.push(`${orderedItem.name} (unavailable)`);
           continue;
         }
 
-        const currentCartQuantity = cartQuantities.get(product._id) || 0;
-        const remainingStock = product.stock - currentCartQuantity;
-        const remainingCartCapacity = 10 - currentCartQuantity;
+        if (!canPurchaseProduct(product)) {
+          unavailableProducts.push(
+            `${product.name} (${getProductPurchaseLabel(product)})`
+          );
+          continue;
+        }
+
+        if (
+          !Number.isSafeInteger(orderedItem.quantity) ||
+          orderedItem.quantity < 1
+        ) {
+          unavailableProducts.push(`${product.name} (invalid order quantity)`);
+          continue;
+        }
+
+        const currentCartQuantity = cartQuantities.get(product._id) ?? 0;
+
+        if (
+          !Number.isSafeInteger(currentCartQuantity) ||
+          currentCartQuantity < 0
+        ) {
+          limitedProducts.push(`${product.name} (please update your cart)`);
+          continue;
+        }
+
+        const remainingStock = Math.max(0, product.stock - currentCartQuantity);
+        const remainingCartCapacity = Math.max(
+          0,
+          MAX_CART_QUANTITY - currentCartQuantity
+        );
 
         const quantityToAdd = Math.min(
           orderedItem.quantity,
@@ -180,7 +220,9 @@ export default function OrderDetails() {
         );
 
         if (quantityToAdd <= 0) {
-          limitedProducts.push(orderedItem.name);
+          limitedProducts.push(
+            `${product.name} (stock or cart limit reached)`
+          );
           continue;
         }
 
@@ -192,64 +234,75 @@ export default function OrderDetails() {
           description: product.description,
           price: product.price,
           originalPrice: product.compareAtPrice ?? null,
-          available: product.isActive && product.stock > 0,
+          available: true,
           featured: product.isFeatured,
           newArrival: false,
-          imageLabel: product.images?.[0] || product.name,
+          imageLabel: product.name.toUpperCase(),
+          image: product.images?.[0] ?? "",
+          ownershipType: product.ownershipType,
         };
 
         addToCart(cartProduct, quantityToAdd);
         cartQuantities.set(product._id, currentCartQuantity + quantityToAdd);
-        addedCount += 1;
+        addedProducts.add(product._id);
+        addedUnits += quantityToAdd;
+
+        if (orderedItem.unitPrice !== product.price) {
+          priceChangedProducts.add(product.name);
+        }
 
         if (quantityToAdd < orderedItem.quantity) {
           limitedProducts.push(
-            `${orderedItem.name} (added ${quantityToAdd} of ${orderedItem.quantity})`
+            `${product.name} (added ${quantityToAdd} of ${orderedItem.quantity} units)`
           );
         }
       }
 
+      const addedCount = addedProducts.size;
       setReorderAddedCount(addedCount);
 
-      if (addedCount === 0) {
-        setReorderError(
-          "None of the products in this order are currently available in sufficient quantities."
+      const messages: string[] = [];
+
+      if (addedCount > 0) {
+        messages.push(
+          `${addedUnits} unit(s) across ${addedCount} product(s) added to your cart using current prices.`
         );
-        return;
+      } else {
+        messages.push("No additional products could be added to your cart.");
       }
 
-      let message = `${addedCount} product(s) added to your cart using current prices.`;
-
       if (unavailableProducts.length > 0) {
-        message += ` Unavailable: ${unavailableProducts.join(", ")}.`;
+        messages.push(`Unavailable: ${unavailableProducts.join(", ")}.`);
       }
 
       if (limitedProducts.length > 0) {
-        message += ` Quantity limited: ${limitedProducts.join(", ")}.`;
+        messages.push(`Quantity limited: ${limitedProducts.join(", ")}.`);
+      }
+
+      if (priceChangedProducts.size > 0) {
+        messages.push(
+          `Prices updated: ${Array.from(priceChangedProducts).join(", ")}.`
+        );
+      }
+
+      const message = messages.join(" ");
+
+      if (addedCount === 0) {
+        setReorderError(message);
+        return;
       }
 
       setReorderMessage(message);
     } catch (err) {
       console.error("Reorder error:", err);
-      setReorderError("Unable to reorder these products. Please try again.");
+      setReorderError(
+        "Unable to reorder these products. Please review your cart and try again."
+      );
     } finally {
+      reorderLock.current = false;
       setReorderLoading(false);
     }
   };
-
-  const getCurrentStage = (status: string) => {
-    if (
-      status === "cancelled" ||
-      status === "refunded" ||
-      status === "returned" ||
-      status === "delivery_failed"
-    ) {
-      return -1;
-    }
-
-    return orderStages.indexOf(status);
-  };
-
   if (loading) {
     return (
       <section className="flex min-h-[65vh] items-center justify-center bg-[#F7F4EC]">
@@ -284,17 +337,8 @@ export default function OrderDetails() {
     );
   }
 
-  const currentStage = getCurrentStage(order.orderStatus);
-  const canCancelOrder =
-    ["placed", "processing"].includes(order.orderStatus) &&
-    !["paid", "refunded"].includes(order.paymentStatus);
-
-  const exceptionalStatus = [
-    "cancelled",
-    "refunded",
-    "returned",
-    "delivery_failed",
-  ].includes(order.orderStatus);
+  const canCancelOrder = canCustomerCancelOrder(order);
+  const displayStatus = getOrderDisplayStatus(order);
 
   return (
     <section className="min-h-screen bg-[#F7F4EC]">
@@ -323,7 +367,10 @@ export default function OrderDetails() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <StatusBadge status={order.orderStatus} />
+              <StatusBadge
+                status={displayStatus}
+                label={formatOrderDisplayStatus(displayStatus)}
+              />
               <StatusBadge status={order.paymentStatus} prefix="Payment" />
             </div>
           </div>
@@ -387,7 +434,8 @@ export default function OrderDetails() {
                   Need to cancel your order?
                 </h2>
                 <p className="mt-1 text-sm text-[#5D635B]">
-                  You can cancel this order before it is packed.
+                  You can cancel the remaining shipments when all of them are
+                  eligible for cancellation.
                 </p>
               </div>
 
@@ -413,137 +461,10 @@ export default function OrderDetails() {
           </div>
         )}
 
-        {/* Order Status Stepper */}
-        <div className="mb-6 rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl font-bold text-[#171B18]">
-              Order Progress
-            </h2>
-            <StatusBadge status={order.orderStatus} />
-          </div>
-
-          {exceptionalStatus ? (
-            <p className="mt-4 text-sm text-[#5D635B]">
-              {order.orderStatus === "cancelled" &&
-                "This order has been cancelled."}
-              {order.orderStatus === "refunded" &&
-                "This order has been refunded."}
-              {order.orderStatus === "returned" &&
-                "This order has been returned."}
-              {order.orderStatus === "delivery_failed" &&
-                "Delivery could not be completed."}
-            </p>
-          ) : (
-            <div className="mt-7 grid gap-4 md:grid-cols-7 md:gap-2">
-              {orderStages.map((stage, index) => {
-                const completed = index <= currentStage;
-
-                return (
-                  <div
-                    key={stage}
-                    className="flex items-center gap-3 md:flex-col md:items-center md:text-center"
-                  >
-                    <div
-                      className={cn(
-                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition",
-                        completed
-                          ? "border-[#164E41] bg-[#164E41] text-[#C8EB78]"
-                          : "border-[#DCD8CC] bg-[#F7F4EC] text-[#9CA19A]"
-                      )}
-                    >
-                      {completed ? (
-                        <CheckCircle2 size={17} />
-                      ) : (
-                        <Circle size={15} />
-                      )}
-                    </div>
-
-                    <p
-                      className={cn(
-                        "text-xs font-semibold leading-snug",
-                        completed ? "text-[#164E41]" : "text-[#5D635B]"
-                      )}
-                    >
-                      {formatStatusLabel(stage)}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-start">
-          {/* Left Column: Tracking & Items */}
+          {/* Left Column: Shipment Tracking & Items */}
           <div className="space-y-6">
-            <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-7">
-              <div className="flex items-center gap-2.5 border-b border-[#ECE8DC] pb-4">
-                <Truck size={18} className="text-[#164E41]" />
-                <h2 className="font-display text-2xl font-bold text-[#171B18]">
-                  Shipment Tracking
-                </h2>
-              </div>
-
-              {order.courierName || order.trackingNumber ? (
-                <div className="mt-5 space-y-2.5 text-sm text-[#5D635B]">
-                  {order.courierName && (
-                    <p>
-                      Courier:{" "}
-                      <strong className="text-[#171B18]">
-                        {order.courierName}
-                      </strong>
-                    </p>
-                  )}
-
-                  {order.trackingNumber && (
-                    <p>
-                      Tracking number:{" "}
-                      <strong className="text-[#171B18]">
-                        {order.trackingNumber}
-                      </strong>
-                    </p>
-                  )}
-
-                  {order.trackingUrl && (
-                    <a
-                      href={order.trackingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-block font-bold text-[#164E41] underline"
-                    >
-                      Track shipment
-                    </a>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-[#5D635B]">
-                  Tracking information will appear here once your order is
-                  shipped.
-                </p>
-              )}
-
-              {order.trackingHistory?.length > 0 && (
-                <div className="mt-6 space-y-5 border-l-2 border-[#164E41] pl-5">
-                  {order.trackingHistory.map((event, index) => (
-                    <div key={index} className="relative">
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#C8EB78] ring-2 ring-[#164E41]"
-                      />
-                      <p className="text-sm font-bold text-[#171B18]">
-                        {formatStatusLabel(event.status)}
-                      </p>
-                      <p className="mt-1 text-sm text-[#5D635B]">
-                        {event.description}
-                      </p>
-                      <p className="mt-1 text-xs text-[#8D928B]">
-                        {formatDateIN(event.timestamp, true)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <OrderShipmentTracking order={order} />
 
             <div className="rounded-2xl border border-[#DCD8CC] bg-white p-6 sm:p-7">
               <h2 className="font-display border-b border-[#ECE8DC] pb-4 text-2xl font-bold text-[#171B18]">
@@ -558,7 +479,8 @@ export default function OrderDetails() {
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5E2D8] bg-[#EFECE2]">
-                        {isImageSource(item.image) ? (
+                        {typeof item.image === "string" &&
+                        isImageSource(item.image) ? (
                           <img
                             src={item.image}
                             alt={item.name}
@@ -646,11 +568,32 @@ export default function OrderDetails() {
                 </div>
 
                 <div className="flex justify-between border-t border-white/12 pt-4 text-base font-bold text-white">
-                  <span>Total</span>
+                  <span>Original order total</span>
                   <span className="font-display text-2xl text-[#C8EB78] tabular-nums">
                     {formatINR(order.totalAmount, 2)}
                   </span>
                 </div>
+
+                {typeof order.cancelledSubtotal === "number" &&
+                  order.cancelledSubtotal > 0 && (
+                    <div className="flex justify-between text-red-300">
+                      <span>Cancelled items</span>
+                      <span className="tabular-nums">
+                        - {formatINR(order.cancelledSubtotal, 2)}
+                      </span>
+                    </div>
+                  )}
+
+                {order.remainingAmount !== undefined && (
+                  <div className="flex justify-between border-t border-white/12 pt-4 font-bold text-white">
+                    <span>Remaining order value</span>
+                    <span className="font-display text-xl text-[#C8EB78] tabular-nums">
+                      {order.remainingAmount === null
+                        ? "Unavailable"
+                        : formatINR(order.remainingAmount, 2)}
+                    </span>
+                  </div>
+                )}
 
                 <div className="flex justify-between pt-2 text-xs text-white/65">
                   <span>Payment Method</span>
@@ -710,10 +653,15 @@ export default function OrderDetails() {
             size="lg"
             onClick={handleReorder}
             loading={reorderLoading}
+            disabled={reorderLoading || !cartHydrated}
             className="flex-1"
           >
             {!reorderLoading && <RefreshCw size={15} />}
-            {reorderLoading ? "Adding Products..." : "Reorder"}
+            {!cartHydrated
+              ? "Preparing Cart..."
+              : reorderLoading
+                ? "Checking Availability..."
+                : "Reorder"}
           </Button>
         </div>
 

@@ -11,12 +11,21 @@ export type Product = {
   name: string;
   category: ProductCategory;
   description: string;
+
   price: number | null;
   originalPrice: number | null;
+
   available: boolean;
   featured: boolean;
   newArrival: boolean;
+
   imageLabel: string;
+
+  // Actual product image URL.
+  image?: string;
+
+  // Marketplace product ownership.
+  ownershipType?: "platform" | "vendor";
 };
 export type CartProduct = Product;
 export const products: Product[] = [
