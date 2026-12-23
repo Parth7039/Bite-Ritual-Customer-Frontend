@@ -56,7 +56,7 @@ export default function Footer() {
             </a>
 
             <a
-              href="#"
+              href="https://www.facebook.com/profile.php?id=61597952821189"
               aria-label="Facebook"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-white/85 transition hover:border-[#C8EB78] hover:bg-[#C8EB78] hover:text-[#141815]"
             >
