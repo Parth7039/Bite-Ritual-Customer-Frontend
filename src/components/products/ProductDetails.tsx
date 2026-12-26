@@ -16,6 +16,7 @@ import {
   Truck,
 } from "lucide-react";
 import {
+  VENDOR_CHECKOUT_ENABLED,
   canPurchaseProduct,
   getProductBySlug,
   getProductPurchaseLabel,
@@ -447,7 +448,7 @@ export default function ProductDetails({
                 )}
               </div>
 
-              {isVendorProduct && !canAddToCart && (
+              {isVendorProduct && !VENDOR_CHECKOUT_ENABLED && (
                 <div className="mt-5 rounded-xl border border-[#C1D4BC] bg-[#EEF4EB] p-4">
                   <p className="text-sm font-bold text-[#164E41]">
                     Marketplace purchasing coming soon
